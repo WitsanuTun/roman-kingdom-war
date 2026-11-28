@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="เกมการ์ดกองทัพโรมันสำหรับผู้เล่น 3–10 คน">
+  <meta name="theme-color" content="#140f0d">
+  <title>Roman Kingdom War</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/arena.css">
+  <script src="/arena.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <button class="brand" data-act="home" aria-label="Roman Kingdom War หน้าหลัก"><span class="crest" aria-hidden="true">⛨</span><span>Roman Kingdom War</span></button>
+      <div class="nav-actions">
+        <button class="ghost" data-act="copy-room" id="nav-room" hidden></button>
+        <button class="ghost" data-act="rules"><span aria-hidden="true">?</span> วิธีเล่น</button>
+      </div>
+    </div>
+  </header>
+  <main id="screen" class="shell"></main>
+  <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="rules" class="rules">
+    <form method="dialog" class="dialog-heading">
+      <h2>วิธีเล่น</h2>
+      <button class="ghost" aria-label="ปิดวิธีเล่น">ปิด</button>
+    </form>
+    <ol>
+      <li>เลือกแม่ทัพ 1 คนจากตัวเลือก 2 คน เริ่มเกมด้วยทหาร 4 นายและไพ่ 3 ใบ</li>
+      <li>ต้นเทิร์นจั่ว 1 ใบ ใช้ไพ่โจมตีได้ 1 ครั้งและใช้อุบายได้ 1 ใบ</li>
+      <li>เมื่อถูกโจมตี ใช้โล่เพื่อป้องกัน หรือกดผ่านและเสียทหาร 1 นาย</li>
+      <li>ถ้าเหลือทหารอย่างน้อย 2 นาย สละ 1 นายเพื่อโจมตีหรือจั่ว 2 ใบได้หนึ่งครั้งต่อเทิร์น</li>
+      <li>เหลือกองเดียวชนะ ถ้าครบ 8 รอบ ให้นับจำนวนทหารของกองที่ยังเล่นอยู่</li>
+    </ol>
+  </dialog>
+</body>
+</html>
+
