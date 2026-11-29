@@ -305,3 +305,17 @@ button.army.available:hover { background: #5a3b29; box-shadow: inset 0 0 0 1px v
 }
 
 .skill-detail { margin: -5px 0 8px; font-size: .86rem; }
+.card.delayed { --card-tone: #917cab; --card-top: #514466; }
+.army-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.army-effects span {
+  padding: 1px 5px;
+  border: 1px solid #745e8e;
+  border-radius: 4px;
+  color: #eedcff;
+  background: #413351;
+  font-size: .78rem;
+}

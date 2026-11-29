@@ -1,4 +1,4 @@
-import { cards as playingCards } from "./playing-cards.mjs";
+import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards04";
 
 const screen = document.querySelector("#screen");
 const statusElement = document.querySelector("#status");
@@ -297,13 +297,14 @@ function canPlay(card) {
   if (card.kind === "sword" || (card.kind === "shield" && localPlayer().commander.effect === "convert")) return !room.flags.attack;
   if (room.catalog[card.kind].type !== "tactic" || room.flags.tactic) return false;
   if (card.kind === "reserve") return localPlayer().troops < room.maxTroops;
-  if (card.kind === "disrupt") return room.players.some(player => player.id !== room.me && player.troops && player.handCount);
+  if (card.kind === "fire" && room.hand.length < 2) return false;
+  if (playingCards[card.kind].target) return room.players.some(player => player.id !== room.me && player.troops && !targetReason(card.kind, player));
   return true;
 }
 
 function isEligible(player) {
   return selection && player.id !== room.me && player.troops > 0
-    && (selection.kind !== "disrupt" || player.handCount > 0);
+    && (selection.kind === "sacrifice" || !targetReason(selection.kind, player));
 }
 
 function army(player) {
@@ -316,6 +317,7 @@ function army(player) {
     <div class="army-ident"><span class="slot-icon" aria-hidden="true">${player.commander.icon}</span>
       <div class="breakable"><strong>${esc(player.name)}${player.id === room.me ? " · คุณ" : ""}</strong><small title="${esc(player.commander.text)}">${esc(player.commander.name)} · ${esc(player.commander.skill)}</small></div>
     </div>
+    ${(player.delayed ?? []).length ? `<div class="army-effects" aria-label="อุบายที่รอทำงาน">${player.delayed.map(kind => `<span>${esc(playingCards[kind].name)}</span>`).join("")}</div>` : ""}
     <div class="army-state"><span class="troops" aria-label="ทหาร ${player.troops} นาย">${troopIcons}<span>${player.troops}/${room.maxTroops}</span></span><span>${player.troops ? "ไพ่ " + player.handCount + " ใบ" : "ออกจากเกม"}</span></div>
   </${tag}>`;
 }
@@ -327,11 +329,13 @@ function turnBar() {
   if (room.pending) {
     const target = room.players.find(player => player.id === room.pending.target);
     const needAnswer = target.id === room.me;
-    const shield = room.hand.find(card => card.kind === "shield");
-    const title = needAnswer ? "คุณกำลังถูกโจมตี" : "รอ " + target.name + " ตอบ";
-    const detail = active.name + (room.pending.source === "ambush" ? " ใช้จู่โจมฉับพลัน" : " โจมตี") + (needAnswer ? " · ถ้าผ่านจะเสียทหาร 1 นาย" : "");
+    const counter = counterKind(room.pending.source);
+    const responseCard = room.hand.find(card => card.kind === counter);
+    const action = playingCards[room.pending.source]?.name;
+    const title = needAnswer ? (counter === "sword" ? "คุณถูกท้าดวล" : "คุณกำลังถูกโจมตี") : "รอ " + target.name + " ตอบ";
+    const detail = active.name + (action ? " ใช้" + action : " โจมตี") + (needAnswer ? " · ถ้าผ่านจะเสียทหาร 1 นาย" : "");
     return `<section class="turn-bar defense"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div>
-      <div class="turn-actions">${clockMarkup()}${needAnswer ? `<button class="primary" data-act="guard-first" ${shield ? "" : "disabled"}>ใช้โล่</button><button class="danger" data-act="pass">ผ่าน</button>` : ""}</div></section>`;
+      <div class="turn-actions">${clockMarkup()}${needAnswer ? `<button class="primary" data-act="guard-first" ${responseCard ? "" : "disabled"}>${counter === "sword" ? "ใช้ดาบ" : "ใช้โล่"}</button><button class="danger" data-act="pass">ผ่าน</button>` : ""}</div></section>`;
   }
   const title = myTurn() ? (selection ? "เลือกเป้าหมาย" : "เทิร์นของคุณ") : "เทิร์นของ " + active.name;
   const detail = !me.troops ? "กองทัพออกจากเกมแล้ว คุณยังดูต่อได้"
@@ -348,25 +352,25 @@ function cardFace(kind, detail = playingCards[kind].text) {
   return `
     <span class="card-category"><span class="card-emblem" aria-hidden="true">${def.icon}</span><strong>${esc(def.name)}</strong></span>
     <img class="card-art" src="/card-art/${kind}.webp" width="480" height="480" alt="" draggable="false">
-    <span class="card-caption"><span class="card-type">${cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
+    <span class="card-caption"><span class="card-type">${def.delayed ? "อุบายหน่วงเวลา" : cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
 }
 
 function showDeck() {
   const gallery = document.querySelector("#playing-deck");
   gallery.querySelector(".deck-grid").innerHTML = Object.entries(playingCards).map(([kind, def]) =>
-    `<article class="card ${def.type}">${cardFace(kind)}</article>`).join("");
+    `<article class="card ${def.type}${def.delayed ? " delayed" : ""}">${cardFace(kind)}</article>`).join("");
   gallery.showModal();
 }
 
 function handCard(card) {
   const def = playingCards[card.kind];
-  const answering = room.pending?.target === room.me && card.kind === "shield";
+  const answering = room.pending?.target === room.me && card.kind === counterKind(room.pending.source);
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
   const selected = selection?.card === card.id || discards?.has(card.id);
   const detail = card.kind === "shield" && localPlayer().commander.effect === "convert" && myTurn()
     ? "ใช้แทนไพ่โจมตีได้ด้วยสกิล" : def.text;
-  return `<${tag} class="card ${def.type}${selected ? " selected" : ""}" ${action ? `data-act="${action}" data-value="${card.id}" aria-pressed="${Boolean(selected)}"` : ""}>
+  return `<${tag} class="card ${def.type}${def.delayed ? " delayed" : ""}${selected ? " selected" : ""}" ${action ? `data-act="${action}" data-value="${card.id}" aria-pressed="${Boolean(selected)}"` : ""}>
     ${cardFace(card.kind, detail)}</${tag}>`;
 }
 
@@ -492,7 +496,7 @@ document.addEventListener("click", event => {
   } else if (act === "target" && selection) {
     send(selection.card ? { type: "play", card: selection.card, target: value } : { type: "sacrifice", use: "attack", target: value });
   } else if (act === "pass" || act === "guard" || act === "guard-first") {
-    const card = act === "guard-first" ? room.hand.find(item => item.kind === "shield")?.id : value;
+    const card = act === "guard-first" ? room.hand.find(item => item.kind === counterKind(room.pending?.source))?.id : value;
     send({ type: "defend", card });
   } else if (act === "sacrifice-attack") startTargeting({ kind: "sacrifice" });
   else if (act === "sacrifice-draw") send({ type: "sacrifice", use: "draw" });
