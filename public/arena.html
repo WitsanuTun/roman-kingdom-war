@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=cards04">
-  <script src="/arena.js?v=cards04" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=cards05">
+  <script src="/arena.js?v=cards05" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -36,16 +36,24 @@
       <li>ต้นเทิร์นจั่ว 1 ใบ ใช้ไพ่โจมตีได้ 1 ครั้งและใช้อุบายได้ 1 ใบ</li>
       <li>เมื่อถูกโจมตี ใช้ไพ่ตามที่หน้าจอระบุเพื่อป้องกัน หรือกดผ่านและเสียทหาร 1 นาย</li>
       <li>ถ้าเหลือทหารอย่างน้อย 2 นาย สละ 1 นายเพื่อโจมตีหรือจั่ว 2 ใบได้หนึ่งครั้งต่อเทิร์น</li>
+      <li>ติดตั้งอุปกรณ์ได้หนึ่งชิ้นต่อกอง การติดตั้งใช้สิทธิ์อุบายและแทนชิ้นเดิมทันที</li>
       <li>อุบายหน่วงเวลาจะขึ้นใต้ชื่อกองทัพ และเริ่มทำงานตอนต้นเทิร์นถัดไปของกองนั้น</li>
       <li>เหลือกองเดียวชนะ ถ้าครบ 8 รอบ ให้นับจำนวนทหารของกองที่ยังเล่นอยู่</li>
     </ol>
   </dialog>
   <dialog id="playing-deck" class="deck-dialog" aria-labelledby="deck-title">
     <div class="deck-dialog-inner">
-      <form method="dialog" class="dialog-heading">
-        <h2 id="deck-title">ไพ่เล่น</h2>
-        <button class="ghost" aria-label="ปิดหน้าไพ่เล่น">ปิด</button>
-      </form>
+      <div class="deck-header">
+        <form method="dialog" class="dialog-heading">
+          <h2 id="deck-title">ไพ่เล่น</h2>
+          <button class="ghost" aria-label="ปิดหน้าไพ่เล่น">ปิด</button>
+        </form>
+        <div class="deck-filters" role="group" aria-label="ประเภทไพ่">
+          <button class="ghost" type="button" data-act="deck-filter" data-value="all">ทั้งหมด</button>
+          <button class="ghost" type="button" data-act="deck-filter" data-value="standard">พื้นฐานและอุบาย</button>
+          <button class="ghost" type="button" data-act="deck-filter" data-value="equipment">อุปกรณ์</button>
+        </div>
+      </div>
       <div class="deck-grid"></div>
     </div>
   </dialog>

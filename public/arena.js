@@ -1,4 +1,4 @@
-import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards04";
+import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards05";
 
 const screen = document.querySelector("#screen");
 const statusElement = document.querySelector("#status");
@@ -294,11 +294,12 @@ function myTurn() {
 
 function canPlay(card) {
   if (!myTurn()) return false;
-  if (card.kind === "sword" || (card.kind === "shield" && localPlayer().commander.effect === "convert")) return !room.flags.attack;
-  if (room.catalog[card.kind].type !== "tactic" || room.flags.tactic) return false;
+  if (card.kind === "sword" || (card.kind === "shield" && localPlayer().commander.effect === "convert")) return room.canAttackWithCard ?? !room.flags.attack;
+  const def = playingCards[card.kind];
+  if ((def.type !== "tactic" && def.type !== "equipment") || room.flags.tactic) return false;
   if (card.kind === "reserve") return localPlayer().troops < room.maxTroops;
   if (card.kind === "fire" && room.hand.length < 2) return false;
-  if (playingCards[card.kind].target) return room.players.some(player => player.id !== room.me && player.troops && !targetReason(card.kind, player));
+  if (def.target) return room.players.some(player => player.id !== room.me && player.troops && !targetReason(card.kind, player));
   return true;
 }
 
@@ -317,6 +318,7 @@ function army(player) {
     <div class="army-ident"><span class="slot-icon" aria-hidden="true">${player.commander.icon}</span>
       <div class="breakable"><strong>${esc(player.name)}${player.id === room.me ? " · คุณ" : ""}</strong><small title="${esc(player.commander.text)}">${esc(player.commander.name)} · ${esc(player.commander.skill)}</small></div>
     </div>
+    ${player.equipment ? `<div class="army-equipment" title="${esc(playingCards[player.equipment].text)}"><span aria-hidden="true">◆</span> ${esc(playingCards[player.equipment].name)}</div>` : ""}
     ${(player.delayed ?? []).length ? `<div class="army-effects" aria-label="อุบายที่รอทำงาน">${player.delayed.map(kind => `<span>${esc(playingCards[kind].name)}</span>`).join("")}</div>` : ""}
     <div class="army-state"><span class="troops" aria-label="ทหาร ${player.troops} นาย">${troopIcons}<span>${player.troops}/${room.maxTroops}</span></span><span>${player.troops ? "ไพ่ " + player.handCount + " ใบ" : "ออกจากเกม"}</span></div>
   </${tag}>`;
@@ -345,21 +347,26 @@ function turnBar() {
     ${selection ? '<button class="ghost" data-act="cancel">ยกเลิก</button>' : ""}</div></section>`;
 }
 
-const cardTypes = { attack: "โจมตี", guard: "ป้องกัน", tactic: "อุบาย" };
+const cardTypes = { attack: "โจมตี", guard: "ป้องกัน", tactic: "อุบาย", equipment: "อาวุธ" };
 
 function cardFace(kind, detail = playingCards[kind].text) {
   const def = playingCards[kind];
   return `
     <span class="card-category"><span class="card-emblem" aria-hidden="true">${def.icon}</span><strong>${esc(def.name)}</strong></span>
     <img class="card-art" src="/card-art/${kind}.webp" width="480" height="480" alt="" draggable="false">
-    <span class="card-caption"><span class="card-type">${def.delayed ? "อุบายหน่วงเวลา" : cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
+    <span class="card-caption"><span class="card-type">${def.delayed ? "อุบายหน่วงเวลา" : def.support ? "อุปกรณ์สนับสนุน" : cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
 }
 
-function showDeck() {
+function showDeck(filter = "all") {
   const gallery = document.querySelector("#playing-deck");
-  gallery.querySelector(".deck-grid").innerHTML = Object.entries(playingCards).map(([kind, def]) =>
+  const entries = Object.entries(playingCards).filter(([, def]) => filter === "all"
+    || (filter === "equipment" ? def.type === "equipment" : def.type !== "equipment"));
+  gallery.querySelector(".deck-grid").innerHTML = entries.map(([kind, def]) =>
     `<article class="card ${def.type}${def.delayed ? " delayed" : ""}">${cardFace(kind)}</article>`).join("");
-  gallery.showModal();
+  gallery.querySelectorAll("[data-act='deck-filter']").forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.value === filter)));
+  if (!gallery.open) gallery.showModal();
+  gallery.scrollTop = 0;
 }
 
 function handCard(card) {
@@ -383,7 +390,7 @@ function handControls() {
       <button class="primary" data-act="commit-discard" ${discards.size !== needed ? "disabled" : ""}>ทิ้งไพ่และจบเทิร์น</button></div></div>`;
   const canSacrifice = localPlayer().troops >= 2 && !room.flags.sacrifice;
   return `<div class="hand-foot">
-    <div class="mechanics"><span class="${room.flags.attack ? "used" : ""}">โจมตี</span><span class="${room.flags.tactic ? "used" : ""}">อุบาย</span><span class="${room.flags.sacrifice ? "used" : ""}">สละทหาร</span></div>
+    <div class="mechanics"><span class="${room.flags.attack && !room.canAttackWithCard ? "used" : ""}">โจมตี</span><span class="${room.flags.tactic ? "used" : ""}">อุบาย / ติดตั้ง</span><span class="${room.flags.sacrifice ? "used" : ""}">สละทหาร</span></div>
     <div class="room-actions">
       <button class="secondary" data-act="sacrifice-attack" ${canSacrifice && !room.flags.attack ? "" : "disabled"}>สละ 1 นายเพื่อโจมตี</button>
       <button class="secondary" data-act="sacrifice-draw" ${canSacrifice && !room.flags.tactic ? "" : "disabled"}>สละ 1 นายเพื่อจั่ว</button>
@@ -411,6 +418,7 @@ function arena() {
         <section class="panel hand-panel">
           <div class="hand-title"><h2>ไพ่ในมือ · ${room.hand.length} ใบ</h2><span class="counter" title="${esc(me.commander.text)}">${esc(me.commander.name)} · ${esc(me.commander.skill)}</span></div>
           <p class="skill-detail subtle">${esc(me.commander.text)}</p>
+          ${me.equipment ? `<p class="equipped-detail"><strong>${esc(playingCards[me.equipment].name)}</strong> · ${esc(playingCards[me.equipment].text)}</p>` : ""}
           <div class="hand-area">${room.hand.length ? room.hand.map(handCard).join("") : '<p class="subtle">ไม่มีไพ่ในมือ</p>'}</div>
           ${handControls()}
         </section>
@@ -477,6 +485,7 @@ document.addEventListener("click", event => {
   const { act, value } = button.dataset;
   if (act === "rules") document.querySelector("#rules").showModal();
   else if (act === "deck") showDeck();
+  else if (act === "deck-filter") showDeck(value);
   else if (act === "home") goHome();
   else if (act === "mode") { mode = value; render(); }
   else if (act === "practice") enter(true);

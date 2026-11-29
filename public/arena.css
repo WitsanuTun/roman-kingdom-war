@@ -220,7 +220,7 @@ button.army.available:hover { background: #5a3b29; box-shadow: inset 0 0 0 1px v
 }
 .deck-dialog::backdrop { background: #100b09d9; }
 .deck-dialog-inner { padding: 0 16px 16px; }
-.deck-dialog .dialog-heading {
+.deck-header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -229,6 +229,12 @@ button.army.available:hover { background: #5a3b29; box-shadow: inset 0 0 0 1px v
   background: #261c17;
 }
 .deck-dialog h2 { font-size: 1.45rem; }
+.deck-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.deck-filters button { min-height: 34px; padding-block: 4px; }
+.deck-filters button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-bright); background: #3a2a1e; }
+.card.equipment { --card-tone: #7895aa; --card-top: #354e63; }
+.army-equipment { color: #b9d4e8; font-size: .82rem; font-weight: 700; }
+.equipped-detail { margin: 0 0 8px; color: #b9d4e8; font-size: .86rem; }
 .deck-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .deck-grid .card-category { min-height: 30px; font-size: .88rem; }
 .deck-grid .card-art { aspect-ratio: 1; }
