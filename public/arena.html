@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=table2">
-  <script src="/arena.js?v=table2" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=table3">
+  <script src="/arena.js?v=table3" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,7 +35,8 @@
     <ol>
       <li>เลือกแม่ทัพ 1 คนจากตัวเลือก 2 คน เริ่มเกมด้วยทหาร 4 นายและไพ่ 3 ใบ</li>
       <li>ต้นเทิร์นจั่ว 1 ใบ ใช้ไพ่โจมตีได้ 1 ครั้งและใช้อุบายได้ 1 ใบ</li>
-      <li>เมื่อถูกโจมตี ใช้ไพ่ตามที่หน้าจอระบุเพื่อป้องกัน หรือกดผ่านและเสียทหาร 1 นาย</li>
+      <li>เมื่อมีปุ่มใช้โล่ คุณมีเวลา 20 วินาทีในการป้องกัน หรือกดผ่านและเสียทหาร 1 นาย</li>
+      <li>เมื่อใช้ชิงสัมภาระ เลือกไพ่คว่ำของคู่แข่ง 1 ใบหรือกดสุ่มเลือก ระบบจะสุ่มให้ถ้าหมดเวลา</li>
       <li>ถ้าเหลือทหารอย่างน้อย 2 นาย สละ 1 นายเพื่อโจมตีหรือจั่ว 2 ใบได้หนึ่งครั้งต่อเทิร์น</li>
       <li>ติดตั้งอุปกรณ์ได้หนึ่งชิ้นต่อกอง การติดตั้งใช้สิทธิ์อุบายและแทนชิ้นเดิมทันที</li>
       <li>ข้อความบนขุนพลระบุจังหวะและจำนวนครั้งที่ใช้ได้ สกิลรอบคู่ทำงานในรอบโต๊ะที่ 2, 4, 6 และ 8</li>
@@ -54,6 +55,18 @@
       <button class="ghost" type="button" data-act="cancel-play">ยกเลิก</button>
       <button class="primary" type="button" data-act="confirm-play" autofocus>ใช้ไพ่</button>
     </div>
+  </dialog>
+  <dialog id="steal-choice" class="play-choice steal-choice" aria-labelledby="steal-choice-title" aria-describedby="steal-choice-help">
+    <header class="play-choice-head">
+      <h2 id="steal-choice-title">ชิงสัมภาระ</h2>
+      <span class="clock" data-clock aria-label="เวลาที่เหลือ"><span data-clock-text></span></span>
+    </header>
+    <p id="steal-choice-help" class="play-choice-target">เลือกไพ่คว่ำ 1 ใบจากมือ <strong id="steal-choice-target"></strong></p>
+    <div class="steal-slots" role="group" aria-label="ไพ่คว่ำ"></div>
+    <div class="play-choice-actions">
+      <button class="secondary" type="button" data-act="take-stolen-card">สุ่มเลือก</button>
+    </div>
+    <p class="steal-status" role="status" hidden></p>
   </dialog>
   <dialog id="seat-info" class="rules" aria-labelledby="seat-name">
     <form method="dialog" class="dialog-heading">

@@ -8,7 +8,7 @@ export const cards = {
   storm: { name: "พายุอสนี", type: "tactic", count: 1, icon: "ϟ", text: "ต้นเทิร์นถัดไปของคู่แข่ง ระบบใช้โล่จากมือให้ 1 ใบ ถ้าไม่มีโล่จะเสียทหาร 1 นาย", target: true, delayed: true },
   feast: { name: "งานเลี้ยงลวง", type: "tactic", count: 1, icon: "◈", text: "คู่แข่งเสียสิทธิ์อุบายในเทิร์นถัดไป", target: true, delayed: true },
   blockade: { name: "ปิดทางเสบียง", type: "tactic", count: 1, icon: "▣", text: "คู่แข่งข้ามการจั่วไพ่ตอนเริ่มเทิร์นถัดไป", target: true, delayed: true },
-  steal: { name: "ชิงสัมภาระ", type: "tactic", count: 2, icon: "✥", text: "สุ่มหยิบไพ่จากมือคู่แข่ง 1 ใบมาไว้ในมือคุณ", target: true, requiresHand: true },
+  steal: { name: "ชิงสัมภาระ", type: "tactic", count: 2, icon: "✥", text: "เลือกไพ่คว่ำจากมือคู่แข่ง 1 ใบ หรือกดสุ่ม เพื่อนำไพ่เข้ามือคุณ", target: true, requiresHand: true },
   fire: { name: "แผนเพลิง", type: "tactic", count: 1, icon: "☀", text: "สุ่มทิ้งไพ่ในมือคุณอีก 1 ใบ คู่แข่งเสียทหาร 1 นายทันที", target: true },
   chains: { name: "โซ่สกัดทัพ", type: "tactic", count: 1, icon: "⛓", text: "คู่แข่งสละทหารไม่ได้ในเทิร์นถัดไป", target: true, delayed: true },
   borrow: { name: "ยืมดาบ", type: "tactic", count: 1, icon: "†", text: "หยิบดาบ 1 ใบจากมือคู่แข่ง ถ้าเขาไม่มีดาบ ให้คุณจั่ว 1 ใบ", target: true },

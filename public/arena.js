@@ -1,10 +1,12 @@
 import { generalGroups, generals } from "./generals.mjs?v=generals1";
-import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards05";
+import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards06";
 
 const screen = document.querySelector("#screen");
 const statusElement = document.querySelector("#status");
 const navRoom = document.querySelector("#nav-room");
 const playChoice = document.querySelector("#play-choice");
+const stealChoice = document.querySelector("#steal-choice");
+const stealStatus = stealChoice.querySelector(".steal-status");
 const storedKey = "roman-arena-seat-v1";
 const url = new URL(location.href);
 const codeParam = (url.searchParams.get("room") || "").toUpperCase().slice(0, 6);
@@ -61,11 +63,14 @@ function setAddress(code) {
 }
 
 function notice(message, error = false) {
-  statusElement.hidden = false;
-  statusElement.textContent = message;
-  statusElement.classList.toggle("error", error);
+  statusElement.hidden = true;
+  stealStatus.hidden = true;
+  const status = stealChoice.open ? stealStatus : statusElement;
+  status.hidden = false;
+  status.textContent = message;
+  status.classList.toggle("error", error);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { statusElement.hidden = true; }, 3400);
+  toastTimer = setTimeout(() => { status.hidden = true; }, 3400);
 }
 
 async function callApi(body, credentials = session) {
@@ -99,7 +104,13 @@ function accept(next) {
   room = next;
   render();
   animateDraws(previous, next);
-  if (room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
+  syncStealChoice();
+  if (previous?.pending?.source === "steal" && previous.pending.attacker === room.me
+    && !room.pending && previous.turn === room.turn) {
+    const stolen = room.hand.find(card => !previous.hand.some(item => item.id === card.id));
+    if (stolen) notice("ชิงไพ่สำเร็จ · ได้" + playingCards[stolen.kind].name + " เข้ามือ");
+  }
+  if (room.pending?.source !== "steal" && room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
     document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
     screen.querySelector(".turn-bar")?.scrollIntoView({ block: "nearest" });
     screen.querySelector("[data-act='guard-first'], [data-act='pass']")?.focus({ preventScroll: true });
@@ -204,6 +215,7 @@ function goHome() {
   discards = null;
   setAddress(null);
   closePlayChoice();
+  syncStealChoice();
   document.querySelector("#seat-info[open]")?.close();
   document.querySelectorAll(".flying-card").forEach(card => card.remove());
   render();
@@ -436,6 +448,10 @@ function turnBar() {
   const active = room.players.find(player => player.id === room.active);
   if (room.pending) {
     const target = room.players.find(player => player.id === room.pending.target);
+    if (room.pending.source === "steal") {
+      const title = room.me === active.id ? "เลือกไพ่ที่จะชิง" : "รอ " + active.name + " เลือกไพ่";
+      return `<section class="turn-bar"><div><h2>${esc(title)}</h2><p>ชิงสัมภาระ · ${esc(target.name)}</p></div><div class="turn-actions">${clockMarkup()}</div></section>`;
+    }
     const needAnswer = target.id === room.me;
     const counter = counterKind(room.pending.source);
     const responseCard = room.hand.find(card => card.kind === counter);
@@ -509,6 +525,26 @@ function confirmPlayChoice() {
   }
 }
 
+function syncStealChoice() {
+  const pending = room?.pending;
+  if (pending?.source !== "steal" || pending.attacker !== room.me) {
+    if (stealChoice.open) stealChoice.close();
+    delete stealChoice.dataset.pending;
+    return;
+  }
+  if (stealChoice.dataset.pending === pending.id) return;
+  const target = room.players.find(player => player.id === pending.target);
+  stealChoice.dataset.pending = pending.id;
+  stealStatus.hidden = true;
+  stealChoice.querySelector("#steal-choice-target").textContent = target.name;
+  stealChoice.querySelector(".steal-slots").innerHTML = Array.from({ length: pending.slotCount }, (_, slot) =>
+    `<button class="table-card-back" type="button" data-act="take-stolen-card" data-value="${slot}" aria-label="เลือกไพ่คว่ำใบที่ ${slot + 1}"></button>`
+  ).join("");
+  document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
+  stealChoice.showModal();
+  updateClock();
+}
+
 function showDeck(filter = "all") {
   const gallery = document.querySelector("#playing-deck");
   const entries = Object.entries(playingCards).filter(([, def]) => filter === "all"
@@ -523,7 +559,8 @@ function showDeck(filter = "all") {
 
 function handCard(card) {
   const def = playingCards[card.kind];
-  const answering = room.pending?.target === room.me && card.kind === counterKind(room.pending.source);
+  const answering = room.pending?.source !== "steal" && room.pending?.target === room.me
+    && card.kind === counterKind(room.pending.source);
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
   const selected = selection?.card === card.id || discards?.has(card.id);
@@ -644,7 +681,7 @@ function updateClock() {
   const ceiling = room.pending ? room.responseSeconds : room.phase === "draft" ? room.draftSeconds : room.turnSeconds;
   const seconds = Math.ceil(remaining);
   const progress = Math.min(100, 100 * remaining / ceiling).toFixed(1) + "%";
-  for (const clock of document.querySelectorAll("#screen [data-clock], #play-choice[open] [data-clock]")) {
+  for (const clock of document.querySelectorAll("#screen [data-clock], dialog[open] [data-clock]")) {
     clock.querySelector("[data-clock-text]").textContent = seconds + " วิ";
     clock.style.setProperty("--clock-left", progress);
     clock.classList.toggle("urgent", seconds <= 3);
@@ -698,6 +735,8 @@ playChoice.addEventListener("cancel", event => {
   closePlayChoice(true);
 });
 
+stealChoice.addEventListener("cancel", event => event.preventDefault());
+
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-act]");
   if (!button || button.disabled || busy) return;
@@ -707,6 +746,9 @@ document.addEventListener("click", event => {
   else if (act === "inspect-seat") inspectSeat(value);
   else if (act === "cancel-play") closePlayChoice(true);
   else if (act === "confirm-play") confirmPlayChoice();
+  else if (act === "take-stolen-card" && room?.pending?.source === "steal" && room.pending.id === stealChoice.dataset.pending) {
+    send({ type: "takeStolenCard", slot: value === undefined ? undefined : Number(value) });
+  }
   else if (act === "generals") showGenerals();
   else if (act === "general-filter") { showGenerals(value); document.querySelector(`#general-deck [data-value="${value}"]`)?.focus({ preventScroll: true }); }
   else if (act === "deck-filter") showDeck(value);
