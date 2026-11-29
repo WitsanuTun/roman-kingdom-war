@@ -140,17 +140,110 @@ button.army.available:hover { background: #5a3b29; box-shadow: inset 0 0 0 1px v
 .hand-title h2 { font-size: 1.1rem; }
 .hand-area { display: flex; overflow-x: auto; gap: 8px; padding: 2px 2px 7px; scrollbar-color: #8b6547 #211612; }
 .card {
-  min-width: 136px; width: 136px; min-height: 129px; display: flex; flex-direction: column; align-items: flex-start;
-  gap: 2px; text-align: left; padding: 9px; background: linear-gradient(150deg,#413028,#251c17); border: 1px solid #7d5b45; border-radius: 8px;
+  --card-tone: #8d642f;
+  --card-top: #4a3524;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 4px;
+  border: 1px solid #ae8655;
+  border-radius: 11px;
+  text-align: left;
+  color: #302017;
+  background: linear-gradient(145deg, #886342, #3b2b22 57%, #8d6e4f);
+  box-shadow: 0 2px 5px #0e0908a0;
+  transition: border-color .16s, box-shadow .16s;
 }
-.card:not(button) { opacity: .79; }
-.card.attack { border-color: #a36452; background: linear-gradient(160deg,#4e2c25,#2b1d18); }
-.card.guard { border-color: #718274; background: linear-gradient(160deg,#2f3c31,#222922); }
-.card.tactic { border-color: #98764c; }
-.card.selected, button.card:hover { box-shadow: 0 0 0 1px var(--gold-bright); border-color: var(--gold-bright); }
-.card-icon { color: var(--gold-bright); font: 1.42rem/1.1 Georgia, serif; }
-.card-type, .card small { color: var(--muted); font-size: .76rem; }
-.card strong { line-height: 1.3; font-size: .89rem; }
+.card.attack { --card-tone: #a74a38; --card-top: #692e25; }
+.card.guard { --card-tone: #65857e; --card-top: #344d48; }
+.card-category {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  padding-inline: 4px;
+  border: 1px solid var(--card-tone);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: #fff1da;
+  background: linear-gradient(115deg, var(--card-top), #2d211b);
+  font-size: .82rem;
+  font-weight: 800;
+}
+.card-emblem { color: #f3c88c; font: 1rem/1 Georgia, serif; }
+.card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-inline: 1px solid var(--card-tone);
+  background: var(--card-top);
+}
+.card-caption {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 7px 7px;
+  border: 1px solid var(--card-tone);
+  border-top-width: 2px;
+  border-radius: 0 0 6px 6px;
+  color: #433023;
+  background: radial-gradient(ellipse at 50% 0%, #fff4de, #f1d9b4 87%);
+  font-size: .8rem;
+  line-height: 1.36;
+  text-align: center;
+}
+.card-type { color: #6b4230; font-size: .77rem; line-height: 1.3; font-weight: 800; }
+.hand-area > .card { flex: 0 0 140px; }
+.hand-area > .card:not(button) { opacity: .83; }
+.card.selected, button.card:hover { box-shadow: inset 0 0 0 1px #f6cd8e, 0 0 0 1px #f6cd8e; border-color: #ffe5b7; }
+.card:focus-visible { outline-offset: -1px; }
+.deck-dialog {
+  width: min(760px, calc(100% - 24px));
+  max-height: min(820px, calc(100% - 24px));
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #946f4c;
+  border-radius: 12px;
+  background: #261c17;
+  color: var(--paper);
+  box-shadow: 0 16px 55px #0d0908c0;
+}
+.deck-dialog::backdrop { background: #100b09d9; }
+.deck-dialog-inner { padding: 0 16px 16px; }
+.deck-dialog .dialog-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 12px;
+  padding-block: 12px 9px;
+  background: #261c17;
+}
+.deck-dialog h2 { font-size: 1.45rem; }
+.deck-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.deck-grid .card-category { min-height: 30px; font-size: .88rem; }
+.deck-grid .card-art { aspect-ratio: 1; }
+.deck-grid .card-caption { padding: 8px 7px 11px; font-size: .9rem; }
+.deck-grid .card-category strong { font-size: 1rem; }
+@media (max-width: 530px) {
+  .deck-dialog-inner { padding-inline: 10px; }
+  .deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .deck-grid .card-caption { font-size: .82rem; }
+}
+@media (max-width: 355px) {
+  .nav-actions { gap: 3px; }
+  .nav-actions .ghost { padding-inline: 5px; }
+  .nav-actions .ghost > span:first-child { display: none; }
+}
 .hand-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
 .hand-foot .subtle { font-size: .82rem; }
 .log-panel { padding: 14px; }

@@ -25,3 +25,9 @@
 
 รัน `node --test lib/game.test.mjs` เพื่อตรวจการจั่ว การเลือกแม่ทัพ สิทธิ์โจมตีและอุบาย การป้องกัน การสละทหาร และการจบเกม
 
+
+## ภาพหน้าไพ่
+
+ภาพประกอบหกใบสร้างด้วย ImageGen ในตัว แล้วแยกเป็นไฟล์ใน `public/card-art`
+
+> Create an original artwork contact sheet of six separate square illustrations in a perfectly aligned 3-column by 2-row edge-to-edge grid, overall aspect ratio 3:2 landscape. The cells are equally sized, with no gutters, borders, captions, words, ranks, emblems, card frames or UI. Distinct art fills each square edge to edge, no overlapping or merging between tiles. These are illustrations of objects and scenes for a Thai Roman tabletop card game. Use a unified mature neoclassical oil-and-engraving style, richly detailed materials, chiaroscuro and balanced warm aged tones. Hero subject within center 70 percent of every tile so it survives cropping. Exact left-to-right top row: (1) a single polished Roman gladius short sword angled diagonally over folded oxblood linen and rough stone, warm red light; (2) a Roman rectangular red scutum shield with bronze boss, face shown three-quarter view against dusky blue-green arched masonry; (3) rations arriving, wheat heads, tied linen grain bags, wicker basket and terracotta amphorae, warm amber light. Exact left-to-right bottom row: (4) disrupted supplies, a tipped wooden crate spilling grain next to a broken clay amphora on stone, dark amber; (5) reserve troops symbolized by three Roman bronze helmets lined up on a wooden camp bench under warm evening light; (6) surprise advance, a Roman standard and indistinct legionary silhouettes emerging behind a stone arch into torchlit fog, smoky vermilion and ochre, no combat. No modern elements, no gore, no injuries. Original visual design.

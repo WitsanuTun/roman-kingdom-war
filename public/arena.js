@@ -1,3 +1,5 @@
+import { cards as playingCards } from "./playing-cards.mjs";
+
 const screen = document.querySelector("#screen");
 const statusElement = document.querySelector("#status");
 const navRoom = document.querySelector("#nav-room");
@@ -93,6 +95,7 @@ function accept(next) {
   room = next;
   render();
   if (room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
+    document.querySelector("#playing-deck[open]")?.close();
     screen.querySelector(".turn-bar")?.scrollIntoView({ block: "nearest" });
     screen.querySelector("[data-act='guard-first'], [data-act='pass']")?.focus({ preventScroll: true });
   }
@@ -340,8 +343,23 @@ function turnBar() {
 
 const cardTypes = { attack: "โจมตี", guard: "ป้องกัน", tactic: "อุบาย" };
 
+function cardFace(kind, detail = playingCards[kind].text) {
+  const def = playingCards[kind];
+  return `
+    <span class="card-category"><span class="card-emblem" aria-hidden="true">${def.icon}</span><strong>${esc(def.name)}</strong></span>
+    <img class="card-art" src="/card-art/${kind}.webp" width="480" height="480" alt="" draggable="false">
+    <span class="card-caption"><span class="card-type">${cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
+}
+
+function showDeck() {
+  const gallery = document.querySelector("#playing-deck");
+  gallery.querySelector(".deck-grid").innerHTML = Object.entries(playingCards).map(([kind, def]) =>
+    `<article class="card ${def.type}">${cardFace(kind)}</article>`).join("");
+  gallery.showModal();
+}
+
 function handCard(card) {
-  const def = room.catalog[card.kind];
+  const def = playingCards[card.kind];
   const answering = room.pending?.target === room.me && card.kind === "shield";
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
@@ -349,8 +367,7 @@ function handCard(card) {
   const detail = card.kind === "shield" && localPlayer().commander.effect === "convert" && myTurn()
     ? "ใช้แทนไพ่โจมตีได้ด้วยสกิล" : def.text;
   return `<${tag} class="card ${def.type}${selected ? " selected" : ""}" ${action ? `data-act="${action}" data-value="${card.id}" aria-pressed="${Boolean(selected)}"` : ""}>
-    <span class="card-icon" aria-hidden="true">${def.icon}</span><span class="card-type">${cardTypes[def.type]}</span>
-    <strong>${esc(def.name)}</strong><small>${esc(detail)}</small></${tag}>`;
+    ${cardFace(card.kind, detail)}</${tag}>`;
 }
 
 function handControls() {
@@ -455,6 +472,7 @@ document.addEventListener("click", event => {
   if (!button || button.disabled || busy) return;
   const { act, value } = button.dataset;
   if (act === "rules") document.querySelector("#rules").showModal();
+  else if (act === "deck") showDeck();
   else if (act === "home") goHome();
   else if (act === "mode") { mode = value; render(); }
   else if (act === "practice") enter(true);
@@ -492,5 +510,3 @@ document.addEventListener("click", event => {
 render();
 poll();
 setInterval(updateClock, 120);
-
-
