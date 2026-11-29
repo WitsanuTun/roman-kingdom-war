@@ -1,3 +1,4 @@
+import { generalGroups, generals } from "./generals.mjs?v=generals1";
 import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards05";
 
 const screen = document.querySelector("#screen");
@@ -95,7 +96,7 @@ function accept(next) {
   room = next;
   render();
   if (room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
-    document.querySelector("#playing-deck[open]")?.close();
+    document.querySelector("#playing-deck[open], #general-deck[open]")?.close();
     screen.querySelector(".turn-bar")?.scrollIntoView({ block: "nearest" });
     screen.querySelector("[data-act='guard-first'], [data-act='pass']")?.focus({ preventScroll: true });
   }
@@ -268,17 +269,37 @@ function clockMarkup() {
   return room.deadline ? '<span class="clock" data-clock aria-label="เวลาที่เหลือ"></span>' : "";
 }
 
+function generalPortrait(general, miniature = false) {
+  if (!general.group) return `<span class="${miniature ? "slot-icon" : "portrait"}" aria-hidden="true">${esc(general.icon)}</span>`;
+  return `<img class="${miniature ? "unit-portrait" : "general-portrait"}" src="/general-art/${general.id}.webp" width="360" height="360" alt=""${miniature ? "" : ' loading="lazy"'}>`;
+}
+
+function generalFace(general) {
+  return `<span class="general-top"><span>${esc(general.groupName ?? "ขุนพล")}</span><span>ทหาร ${general.troops ?? 4}</span></span>
+    ${generalPortrait(general)}
+    <span class="general-name">${esc(general.name)}</span>
+    <span class="general-rules"><strong>${esc(general.skill)}</strong><span>${esc(general.text)}</span></span>`;
+}
+
+function showGenerals(group = generalGroups[0].key) {
+  const dialog = document.querySelector("#general-deck");
+  dialog.querySelector(".deck-grid").innerHTML = generals.filter(general => general.group === group)
+    .map(general => `<article class="general-card ${general.group}">${generalFace(general)}</article>`).join("");
+  dialog.querySelector(".deck-filters").innerHTML = generalGroups.map(item =>
+    `<button class="ghost" type="button" data-act="general-filter" data-value="${item.key}" aria-pressed="${item.key === group}">${esc(item.label)} ${item.count}</button>`).join("");
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 function draftScreen() {
-  const options = room.offers.map(commander => `
-    <button class="commander" data-act="pick" data-value="${commander.id}">
-      <span class="portrait" aria-hidden="true">${commander.icon}</span>
-      <strong>${esc(commander.name)}</strong>
-      <span>${esc(commander.skill)}</span><small>${esc(commander.text)}</small>
+  const options = room.offers.map(general => `
+    <button class="commander general-card ${esc(general.group ?? "")}" data-act="pick" data-value="${general.id}">
+      ${generalFace(general)}
     </button>`).join("");
   return `
-    <div class="section-head"><div><div class="eyebrow">เตรียมการรบ</div><h1>เลือกแม่ทัพ</h1><p class="subtle">เลือก 1 คนจาก 2 ตัวเลือกของคุณ</p></div>${clockMarkup()}</div>
+    <div class="section-head"><div><div class="eyebrow">เตรียมการรบ</div><h1>เลือกขุนพล</h1><p class="subtle">เลือก 1 คนจาก 2 ตัวเลือกของคุณ</p></div>${clockMarkup()}</div>
     <div class="draft-grid">
-      <section class="panel"><h2>${options ? "แม่ทัพของคุณ" : "เลือกเรียบร้อยแล้ว"}</h2>${options ? `<div class="choices">${options}</div>` : '<p class="subtle">รอผู้เล่นคนอื่นเลือกแม่ทัพ</p>'}</section>
+      <section class="panel"><h2>${options ? "ขุนพลของคุณ" : "เลือกเรียบร้อยแล้ว"}</h2>${options ? `<div class="choices">${options}</div>` : '<p class="subtle">รอผู้เล่นคนอื่นเลือกแม่ทัพ</p>'}</section>
       <section class="panel"><h2>ผู้เล่น</h2><ul class="ready-list">${room.players.map(player =>
         `<li><span class="breakable">${esc(player.name)}</span><span class="${player.ready ? "ready" : "subtle"}">${player.ready ? "พร้อม" : "กำลังเลือก"}</span></li>`).join("")}</ul></section>
     </div>`;
@@ -294,7 +315,7 @@ function myTurn() {
 
 function canPlay(card) {
   if (!myTurn()) return false;
-  if (card.kind === "sword" || (card.kind === "shield" && localPlayer().commander.effect === "convert")) return room.canAttackWithCard ?? !room.flags.attack;
+  if (card.kind === "sword" || (card.kind === "shield" && (room.canConvertShield ?? (localPlayer().commander.effect === "convert")))) return room.canAttackWithCard ?? !room.flags.attack;
   const def = playingCards[card.kind];
   if ((def.type !== "tactic" && def.type !== "equipment") || room.flags.tactic) return false;
   if (card.kind === "reserve") return localPlayer().troops < room.maxTroops;
@@ -315,7 +336,7 @@ function army(player) {
   const troopIcons = Array.from({ length: room.maxTroops }, (_, index) =>
     `<i${index >= player.troops ? ' class="spent"' : ""}>◆</i>`).join("");
   return `<${tag} class="${classes}" ${available ? `data-act="target" data-value="${player.id}"` : ""}>
-    <div class="army-ident"><span class="slot-icon" aria-hidden="true">${player.commander.icon}</span>
+    <div class="army-ident">${generalPortrait(player.commander, true)}
       <div class="breakable"><strong>${esc(player.name)}${player.id === room.me ? " · คุณ" : ""}</strong><small title="${esc(player.commander.text)}">${esc(player.commander.name)} · ${esc(player.commander.skill)}</small></div>
     </div>
     ${player.equipment ? `<div class="army-equipment" title="${esc(playingCards[player.equipment].text)}"><span aria-hidden="true">◆</span> ${esc(playingCards[player.equipment].name)}</div>` : ""}
@@ -375,7 +396,7 @@ function handCard(card) {
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
   const selected = selection?.card === card.id || discards?.has(card.id);
-  const detail = card.kind === "shield" && localPlayer().commander.effect === "convert" && myTurn()
+  const detail = card.kind === "shield" && (room.canConvertShield ?? (localPlayer().commander.effect === "convert")) && myTurn()
     ? "ใช้แทนไพ่โจมตีได้ด้วยสกิล" : def.text;
   return `<${tag} class="card ${def.type}${def.delayed ? " delayed" : ""}${selected ? " selected" : ""}" ${action ? `data-act="${action}" data-value="${card.id}" aria-pressed="${Boolean(selected)}"` : ""}>
     ${cardFace(card.kind, detail)}</${tag}>`;
@@ -485,6 +506,8 @@ document.addEventListener("click", event => {
   const { act, value } = button.dataset;
   if (act === "rules") document.querySelector("#rules").showModal();
   else if (act === "deck") showDeck();
+  else if (act === "generals") showGenerals();
+  else if (act === "general-filter") { showGenerals(value); document.querySelector(`#general-deck [data-value="${value}"]`)?.focus({ preventScroll: true }); }
   else if (act === "deck-filter") showDeck(value);
   else if (act === "home") goHome();
   else if (act === "mode") { mode = value; render(); }

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { arenaRequest } from "./lib/api.mjs";
 import { cards } from "./public/playing-cards.mjs";
+import { generals } from "./public/generals.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const filename = process.env.ROMAN_DB ?? join(root, ".runtime", "rooms.sqlite");
@@ -39,6 +40,8 @@ const publicFiles = new Map([
   ["/arena.css", ["arena.css", "text/css; charset=utf-8"]],
   ["/arena.js", ["arena.js", "text/javascript; charset=utf-8"]],
   ["/playing-cards.mjs", ["playing-cards.mjs", "text/javascript; charset=utf-8"]],
+  ["/generals.mjs", ["generals.mjs", "text/javascript; charset=utf-8"]],
+  ...generals.map(general => ["/general-art/" + general.id + ".webp", ["general-art/" + general.id + ".webp", "image/webp"]]),
   ...Object.keys(cards).map(kind => ["/card-art/" + kind + ".webp", ["card-art/" + kind + ".webp", "image/webp"]]),
   ["/roman-arena.webp", ["roman-arena.webp", "image/webp"]],
 ]);
