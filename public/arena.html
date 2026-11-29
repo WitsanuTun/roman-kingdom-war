@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=table1">
-  <script src="/arena.js?v=table1" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=table2">
+  <script src="/arena.js?v=table2" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -42,6 +42,18 @@
       <li>อุบายหน่วงเวลาจะขึ้นใต้ชื่อกองทัพ และเริ่มทำงานตอนต้นเทิร์นถัดไปของกองนั้น</li>
       <li>เหลือกองเดียวชนะ ถ้าครบ 8 รอบ ให้นับจำนวนทหารของกองที่ยังเล่นอยู่</li>
     </ol>
+  </dialog>
+  <dialog id="play-choice" class="play-choice" aria-labelledby="play-choice-title">
+    <header class="play-choice-head">
+      <h2 id="play-choice-title">ยืนยันใช้ไพ่</h2>
+      <span class="clock" data-clock aria-label="เวลาที่เหลือ"><span data-clock-text></span></span>
+    </header>
+    <div class="play-choice-card"></div>
+    <p class="play-choice-target"><span>เป้าหมาย</span> <strong id="play-choice-target"></strong></p>
+    <div class="play-choice-actions">
+      <button class="ghost" type="button" data-act="cancel-play">ยกเลิก</button>
+      <button class="primary" type="button" data-act="confirm-play" autofocus>ใช้ไพ่</button>
+    </div>
   </dialog>
   <dialog id="seat-info" class="rules" aria-labelledby="seat-name">
     <form method="dialog" class="dialog-heading">

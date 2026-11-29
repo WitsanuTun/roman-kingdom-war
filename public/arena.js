@@ -4,6 +4,7 @@ import { cards as playingCards, counterKind, targetReason } from "./playing-card
 const screen = document.querySelector("#screen");
 const statusElement = document.querySelector("#status");
 const navRoom = document.querySelector("#nav-room");
+const playChoice = document.querySelector("#play-choice");
 const storedKey = "roman-arena-seat-v1";
 const url = new URL(location.href);
 const codeParam = (url.searchParams.get("room") || "").toUpperCase().slice(0, 6);
@@ -13,6 +14,7 @@ let codeInput = codeParam;
 let room = null;
 let session = readSeat(sessionStorage);
 let selection = null;
+let pendingPlay = null;
 let discards = null;
 let busy = false;
 let clockOffset = 0;
@@ -90,6 +92,7 @@ function accept(next) {
   }
   const previous = room;
   if (next.turn !== room?.turn || next.pending?.id !== room?.pending?.id || next.phase !== room?.phase) {
+    closePlayChoice();
     selection = null;
     discards = null;
   }
@@ -200,6 +203,7 @@ function goHome() {
   selection = null;
   discards = null;
   setAddress(null);
+  closePlayChoice();
   document.querySelector("#seat-info[open]")?.close();
   document.querySelectorAll(".flying-card").forEach(card => card.remove());
   render();
@@ -459,6 +463,52 @@ function cardFace(kind, detail = playingCards[kind].text) {
     <span class="card-caption"><span class="card-type">${def.delayed ? "อุบายหน่วงเวลา" : def.support ? "อุปกรณ์สนับสนุน" : cardTypes[def.type]}</span><span>${esc(detail)}</span></span>`;
 }
 
+function cardDetail(card) {
+  const usesShieldSkill = card.kind === "shield" && myTurn()
+    && (room.canConvertShield ?? localPlayer().commander.effect === "convert");
+  return usesShieldSkill ? "ใช้แทนไพ่โจมตีได้ด้วยสกิล" : playingCards[card.kind].text;
+}
+
+function playChoiceCurrent(choice) {
+  return choice && room?.turn === choice.turn && room.deadline > Date.now() + clockOffset
+    && selection?.card === choice.card && myTurn();
+}
+
+function showPlayChoice(targetId) {
+  const card = room.hand.find(item => item.id === selection?.card);
+  const target = room.players.find(player => player.id === targetId);
+  const choice = { turn: room.turn, card: card?.id, target: targetId };
+  if (!card || !target || !playChoiceCurrent(choice) || !canPlay(card) || !isEligible(target)) return;
+  pendingPlay = choice;
+  const def = playingCards[card.kind];
+  playChoice.querySelector(".play-choice-card").innerHTML =
+    `<article class="card ${def.type}${def.delayed ? " delayed" : ""}">${cardFace(card.kind, cardDetail(card))}</article>`;
+  playChoice.querySelector("#play-choice-target").textContent = target.name;
+  playChoice.showModal();
+  updateClock();
+}
+
+function closePlayChoice(restoreFocus = false) {
+  const choice = pendingPlay;
+  pendingPlay = null;
+  if (playChoice.open) playChoice.close();
+  if (restoreFocus && playChoiceCurrent(choice)) {
+    screen.querySelector(`button[data-act="target"][data-seat="${choice.target}"]`)?.focus({ preventScroll: true });
+  }
+}
+
+function confirmPlayChoice() {
+  const choice = pendingPlay;
+  const valid = playChoiceCurrent(choice);
+  closePlayChoice();
+  if (!valid) return;
+  const card = room.hand.find(item => item.id === choice.card);
+  const target = room.players.find(player => player.id === choice.target);
+  if (card && target && canPlay(card) && isEligible(target)) {
+    send({ type: "play", card: choice.card, target: choice.target });
+  }
+}
+
 function showDeck(filter = "all") {
   const gallery = document.querySelector("#playing-deck");
   const entries = Object.entries(playingCards).filter(([, def]) => filter === "all"
@@ -477,8 +527,7 @@ function handCard(card) {
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
   const selected = selection?.card === card.id || discards?.has(card.id);
-  const detail = card.kind === "shield" && (room.canConvertShield ?? (localPlayer().commander.effect === "convert")) && myTurn()
-    ? "ใช้แทนไพ่โจมตีได้ด้วยสกิล" : def.text;
+  const detail = cardDetail(card);
   return `<${tag} class="card ${def.type}${def.delayed ? " delayed" : ""}${selected ? " selected" : ""}" ${action ? `data-act="${action}" data-value="${card.id}" aria-pressed="${Boolean(selected)}"` : ""}>
     ${cardFace(card.kind, detail)}</${tag}>`;
 }
@@ -590,14 +639,17 @@ function render() {
 }
 
 function updateClock() {
-  const clock = screen.querySelector("[data-clock]");
-  if (!clock || !room?.deadline) return;
+  if (!room?.deadline) return;
   const remaining = Math.max(0, (room.deadline - Date.now() - clockOffset) / 1000);
   const ceiling = room.pending ? room.responseSeconds : room.phase === "draft" ? room.draftSeconds : room.turnSeconds;
   const seconds = Math.ceil(remaining);
-  clock.querySelector("[data-clock-text]").textContent = seconds + " วิ";
-  clock.style.setProperty("--clock-left", Math.min(100, 100 * remaining / ceiling).toFixed(1) + "%");
-  clock.classList.toggle("urgent", seconds <= 3);
+  const progress = Math.min(100, 100 * remaining / ceiling).toFixed(1) + "%";
+  for (const clock of document.querySelectorAll("#screen [data-clock], #play-choice[open] [data-clock]")) {
+    clock.querySelector("[data-clock-text]").textContent = seconds + " วิ";
+    clock.style.setProperty("--clock-left", progress);
+    clock.classList.toggle("urgent", seconds <= 3);
+  }
+  if (pendingPlay && !remaining) closePlayChoice();
 }
 
 function startTargeting(next) {
@@ -641,6 +693,11 @@ document.addEventListener("submit", event => {
   }
 });
 
+playChoice.addEventListener("cancel", event => {
+  event.preventDefault();
+  closePlayChoice(true);
+});
+
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-act]");
   if (!button || button.disabled || busy) return;
@@ -648,6 +705,8 @@ document.addEventListener("click", event => {
   if (act === "rules") document.querySelector("#rules").showModal();
   else if (act === "deck") showDeck();
   else if (act === "inspect-seat") inspectSeat(value);
+  else if (act === "cancel-play") closePlayChoice(true);
+  else if (act === "confirm-play") confirmPlayChoice();
   else if (act === "generals") showGenerals();
   else if (act === "general-filter") { showGenerals(value); document.querySelector(`#general-deck [data-value="${value}"]`)?.focus({ preventScroll: true }); }
   else if (act === "deck-filter") showDeck(value);
@@ -668,7 +727,8 @@ document.addEventListener("click", event => {
     if (def.target || (card.kind === "sword" || card.kind === "shield")) startTargeting({ card: value, kind: card.kind });
     else send({ type: "play", card: value });
   } else if (act === "target" && selection) {
-    send(selection.card ? { type: "play", card: selection.card, target: value } : { type: "sacrifice", use: "attack", target: value });
+    if (selection.card) showPlayChoice(value);
+    else send({ type: "sacrifice", use: "attack", target: value });
   } else if (act === "pass" || act === "guard" || act === "guard-first") {
     const card = act === "guard-first" ? room.hand.find(item => item.kind === counterKind(room.pending?.source))?.id : value;
     send({ type: "defend", card });
