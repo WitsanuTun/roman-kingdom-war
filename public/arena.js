@@ -95,8 +95,9 @@ function accept(next) {
   }
   room = next;
   render();
+  animateDraws(previous, next);
   if (room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
-    document.querySelector("#playing-deck[open], #general-deck[open]")?.close();
+    document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
     screen.querySelector(".turn-bar")?.scrollIntoView({ block: "nearest" });
     screen.querySelector("[data-act='guard-first'], [data-act='pass']")?.focus({ preventScroll: true });
   }
@@ -178,11 +179,15 @@ async function send(command) {
     if (credentials === session) {
       selection = null;
       discards = null;
+      const version = room?.version;
       accept(data.room);
-      render();
+      if (room?.version === version) render();
     }
   } catch (error) {
-    if (credentials === session) notice(error.message, true);
+    if (credentials === session) {
+      if (command.type === "setTurnTime") render();
+      notice(error.message, true);
+    }
   } finally {
     setBusy(false);
   }
@@ -195,6 +200,8 @@ function goHome() {
   selection = null;
   discards = null;
   setAddress(null);
+  document.querySelector("#seat-info[open]")?.close();
+  document.querySelectorAll(".flying-card").forEach(card => card.remove());
   render();
 }
 
@@ -253,6 +260,7 @@ function lobby() {
         <h2>รหัสห้อง</h2><strong class="room-code">${room.code}</strong>
         <div class="room-actions"><button class="secondary" data-act="copy-room">คัดลอกรหัส</button><button class="ghost" data-act="copy-link">คัดลอกลิงก์</button></div>
         <input class="invite-field" value="${esc(inviteLink(room.code))}" aria-label="ลิงก์ชวนเพื่อน" readonly>
+        ${turnSetting(host)}
       </section>
       <section class="panel">
         <div class="players-title"><h2>ผู้เล่น</h2><span class="counter">${room.players.length} / 10</span></div>
@@ -265,8 +273,17 @@ function lobby() {
     </div>`;
 }
 
+function turnSetting(host) {
+  if (!host) return `<div class="lobby-timer"><strong>เวลาต่อเทิร์น</strong><span>${room.turnSeconds} วินาที</span></div>`;
+  return `<label class="lobby-timer" for="turn-time"><strong>เวลาต่อเทิร์น</strong>
+    <span class="timer-select"><select id="turn-time" name="turn-time">
+      ${room.turnChoices.map(seconds => `<option value="${seconds}"${seconds === room.turnSeconds ? " selected" : ""}>${seconds} วินาที</option>`).join("")}
+    </select></span>
+  </label>`;
+}
+
 function clockMarkup() {
-  return room.deadline ? '<span class="clock" data-clock aria-label="เวลาที่เหลือ"></span>' : "";
+  return room.deadline ? '<span class="clock" data-clock aria-label="เวลาที่เหลือ"><span data-clock-text></span></span>' : "";
 }
 
 function generalPortrait(general, miniature = false) {
@@ -329,20 +346,84 @@ function isEligible(player) {
     && (selection.kind === "sacrifice" || !targetReason(selection.kind, player));
 }
 
-function army(player) {
+function compactSeat(index, count, x, y) {
+  if (count < 7) return [x, y];
+  if (!index) return [50, 88];
+  const opposite = Math.floor(count / 2);
+  if (index === opposite) return [50, 13];
+  const left = index < opposite;
+  const sideCount = left ? opposite - 1 : count - opposite - 1;
+  const sideIndex = left ? opposite - 1 - index : index - opposite - 1;
+  return [left ? 15.5 : 84.5, 18 + 64 * sideIndex / Math.max(1, sideCount - 1)];
+}
+
+function army(player, index, count) {
   const available = isEligible(player);
-  const tag = available ? "button" : "article";
-  const classes = ["army", player.id === room.active ? "active" : "", player.id === room.pending?.target ? "target" : "", player.troops ? "" : "fallen", available ? "available" : ""].join(" ");
-  const troopIcons = Array.from({ length: room.maxTroops }, (_, index) =>
-    `<i${index >= player.troops ? ' class="spent"' : ""}>◆</i>`).join("");
-  return `<${tag} class="${classes}" ${available ? `data-act="target" data-value="${player.id}"` : ""}>
-    <div class="army-ident">${generalPortrait(player.commander, true)}
-      <div class="breakable"><strong>${esc(player.name)}${player.id === room.me ? " · คุณ" : ""}</strong><small title="${esc(player.commander.text)}">${esc(player.commander.name)} · ${esc(player.commander.skill)}</small></div>
+  const nameOnTable = count < 7 ? player.name + (player.id === room.me ? " · คุณ" : "")
+    : player.id === room.me ? "คุณ" : player.bot ? player.name.replace(/^บอต/, "") : player.name;
+  const angle = Math.PI / 2 + index * (2 * Math.PI / count);
+  const x = 50 + 35 * Math.cos(angle);
+  const y = 50 + 36 * Math.sin(angle);
+  const [compactX, compactY] = compactSeat(index, count, x, y);
+  const classes = ["army", player.id === room.active ? "active" : "", player.id === room.pending?.target ? "target" : "",
+    player.troops ? "" : "fallen", available ? "available" : "", player.id === room.me ? "own-seat" : ""].join(" ");
+  const troopIcons = Array.from({ length: room.maxTroops }, (_, number) =>
+    `<i${number >= player.troops ? ' class="spent"' : ""}>◆</i>`).join("");
+  const equipment = player.equipment && playingCards[player.equipment].name;
+  const delayed = (player.delayed ?? []).map(kind => playingCards[kind].name);
+  const title = (available ? "เลือกเป้าหมาย " : "ดูข้อมูล ") + player.name + " · ทหาร " + player.troops + " นาย";
+  return `<button type="button" class="${classes}" data-seat="${player.id}" data-act="${available ? "target" : "inspect-seat"}" data-value="${player.id}"
+    ${!available && selection ? "disabled" : ""} style="--seat-x:${x.toFixed(2)}%;--seat-y:${y.toFixed(2)}%;--compact-x:${compactX.toFixed(2)}%;--compact-y:${compactY.toFixed(2)}%" aria-label="${esc(title)}">
+    <span class="army-ident">${generalPortrait(player.commander, true)}
+      <span class="seat-identity"><strong>${esc(nameOnTable)}</strong><small>${esc(player.commander.name)}</small></span>
+    </span>
+    <span class="army-state">
+      <span class="troops" aria-label="ทหาร ${player.troops} นาย">${troopIcons}</span>
+      <span class="seat-hand" aria-label="${player.troops ? "ไพ่ " + player.handCount + " ใบ" : "ออกจากเกม"}">${player.troops ? `<span class="mini-card" aria-hidden="true"></span>${player.handCount}` : "ออก"}</span>
+    </span>
+    ${equipment || delayed.length ? `<span class="seat-effects">
+      ${equipment ? `<span class="seat-equipment" title="${esc(equipment)}">${esc(equipment)}</span>` : ""}
+      ${delayed.length ? `<span class="seat-delayed" title="${esc(delayed.join(", "))}">อุบาย ${delayed.length}</span>` : ""}
+    </span>` : ""}
+  </button>`;
+}
+
+function inspectSeat(id) {
+  const player = room?.players.find(member => member.id === id);
+  if (!player?.commander) return;
+  const dialog = document.querySelector("#seat-info");
+  const equipment = player.equipment && playingCards[player.equipment];
+  const delayed = (player.delayed ?? []).map(kind => playingCards[kind]);
+  dialog.querySelector("h2").textContent = player.name;
+  dialog.querySelector(".seat-info-body").innerHTML = `
+    <p><strong>${esc(player.commander.name)}</strong> · ทหาร ${player.troops}/${room.maxTroops} · ไพ่ ${player.handCount} ใบ</p>
+    <p><strong>${esc(player.commander.skill)}</strong><br>${esc(player.commander.text)}</p>
+    ${equipment ? `<p><strong>อุปกรณ์ · ${esc(equipment.name)}</strong><br>${esc(equipment.text)}</p>` : ""}
+    ${delayed.length ? `<p><strong>อุบายที่รอทำงาน</strong></p><ul>${delayed.map(card => `<li>${esc(card.name)}</li>`).join("")}</ul>` : ""}`;
+  dialog.dataset.seat = id;
+  if (!dialog.open) dialog.showModal();
+}
+
+function cardTable() {
+  const mySeat = room.players.findIndex(player => player.id === room.me);
+  const seats = [...room.players.slice(mySeat), ...room.players.slice(0, mySeat)];
+  return `<section class="board card-table${seats.length >= 7 ? " crowded" : ""}" aria-label="โต๊ะไพ่และกองทัพ">
+    <div class="table-rim" aria-hidden="true"></div>
+    <div class="table-center">
+      <span class="table-round">รอบ ${room.round} / ${room.maxRounds}</span>
+      <div class="table-stacks">
+        <div class="table-stack">
+          <span class="table-card-back${room.deckCount ? " stacked" : " empty-stack"}" data-draw-stack aria-hidden="true"></span>
+          <span>กองจั่ว <strong>${room.deckCount}</strong></span>
+        </div>
+        <div class="table-stack">
+          <span class="table-discard${room.discardCount ? " has-discard" : ""}" aria-hidden="true"></span>
+          <span>กองทิ้ง <strong>${room.discardCount}</strong></span>
+        </div>
+      </div>
     </div>
-    ${player.equipment ? `<div class="army-equipment" title="${esc(playingCards[player.equipment].text)}"><span aria-hidden="true">◆</span> ${esc(playingCards[player.equipment].name)}</div>` : ""}
-    ${(player.delayed ?? []).length ? `<div class="army-effects" aria-label="อุบายที่รอทำงาน">${player.delayed.map(kind => `<span>${esc(playingCards[kind].name)}</span>`).join("")}</div>` : ""}
-    <div class="army-state"><span class="troops" aria-label="ทหาร ${player.troops} นาย">${troopIcons}<span>${player.troops}/${room.maxTroops}</span></span><span>${player.troops ? "ไพ่ " + player.handCount + " ใบ" : "ออกจากเกม"}</span></div>
-  </${tag}>`;
+    ${seats.map((player, index) => army(player, index, seats.length)).join("")}
+  </section>`;
 }
 
 function turnBar() {
@@ -430,12 +511,11 @@ function resultPanel() {
 function arena() {
   const me = localPlayer();
   return `
-    <div class="section-head arena-head"><div><div class="eyebrow">รอบ ${room.round} / ${room.maxRounds}</div><h1>สนามรบ</h1></div>
-      <div class="mechanics"><span>กองจั่ว ${room.deckCount}</span><span>กองทิ้ง ${room.discardCount}</span></div></div>
+    <div class="section-head arena-head"><h1>สนามรบ</h1><span class="arena-limit">${room.turnSeconds} วิ / เทิร์น</span></div>
     <div class="arena-layout">
       <div class="battlefield">
         ${resultPanel() + turnBar()}
-        <section class="board" aria-label="กองทัพบนกระดาน">${room.players.map(army).join("")}</section>
+        ${cardTable()}
         <section class="panel hand-panel">
           <div class="hand-title"><h2>ไพ่ในมือ · ${room.hand.length} ใบ</h2><span class="counter" title="${esc(me.commander.text)}">${esc(me.commander.name)} · ${esc(me.commander.skill)}</span></div>
           <p class="skill-detail subtle">${esc(me.commander.text)}</p>
@@ -449,6 +529,54 @@ function arena() {
     </div>`;
 }
 
+function animateDraws(previous, next) {
+  if (!previous || next.phase !== "playing" || document.hidden
+    || matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector("dialog[open]")) return;
+  const starting = previous.phase === "draft";
+  if (!starting && next.turn - previous.turn > 2) return;
+  const seen = previous.drawId ?? 0;
+  const fresh = (next.draws ?? []).filter(event => event.id > seen);
+  if (!fresh.length) return;
+  const deck = screen.querySelector("[data-draw-stack]");
+  const source = deck?.getBoundingClientRect();
+  if (!source?.width) return;
+  const deckVisible = source.bottom >= 0 && source.top < window.innerHeight;
+  const originTop = Math.max(5, Math.min(source.top, window.innerHeight - source.height));
+
+  const counts = new Map();
+  for (const event of fresh) counts.set(event.playerId, (counts.get(event.playerId) ?? 0) + event.count);
+  const ownHand = screen.querySelector(".hand-area")?.getBoundingClientRect();
+  const handVisible = ownHand && ownHand.bottom > 0 && ownHand.top < window.innerHeight - 45;
+  const seats = new Map([...screen.querySelectorAll("[data-seat]")].map(seat => [seat.dataset.seat, seat]));
+  let stagger = 0;
+  for (const [id, count] of counts) {
+    const intoHand = id === next.me && handVisible;
+    if (!deckVisible && !intoHand) continue;
+    const target = intoHand ? ownHand : seats.get(id)?.getBoundingClientRect();
+    if (!target?.width || target.top > window.innerHeight || target.bottom < 0) continue;
+    const horizontal = target.left + target.width / 2 - source.left - source.width / 2;
+    const vertical = Math.max(0, target.top) + Math.min(target.height, 50) / 2 - originTop - source.height / 2;
+    const delay = Math.min(160, 24 * stagger++);
+    for (let card = 0; card < Math.min(count, 5); card++) {
+      const flight = document.createElement("span");
+      flight.className = "table-card-back flying-card";
+      flight.setAttribute("aria-hidden", "true");
+      flight.style.left = source.left + "px";
+      flight.style.top = originTop + "px";
+      flight.style.width = source.width + "px";
+      flight.style.height = source.height + "px";
+      document.body.append(flight);
+      const drift = (card - (Math.min(count, 5) - 1) / 2) * 7;
+      const motion = flight.animate([
+        { transform: "translate(0, 0) rotate(-5deg) scale(.94)", opacity: .95 },
+        { transform: `translate(${horizontal * .55}px, ${vertical * .55 - 17}px) rotate(${horizontal < 0 ? -12 : 12}deg)`, opacity: 1, offset: .62 },
+        { transform: `translate(${horizontal + drift}px, ${vertical}px) rotate(0deg) scale(.59)`, opacity: 0 },
+      ], { duration: 500, delay: delay + card * 66, easing: "cubic-bezier(.16,.69,.32,1)", fill: "both" });
+      motion.finished.then(() => flight.remove(), () => flight.remove());
+    }
+  }
+}
+
 function render() {
   const handPosition = screen.querySelector(".hand-area")?.scrollLeft ?? 0;
   navRoom.hidden = !room;
@@ -456,14 +584,19 @@ function render() {
   screen.innerHTML = !room ? entry() : room.phase === "lobby" ? lobby() : room.phase === "draft" ? draftScreen() : arena();
   const hand = screen.querySelector(".hand-area");
   if (hand) hand.scrollLeft = handPosition;
+  const inspector = document.querySelector("#seat-info[open]");
+  if (inspector) inspectSeat(inspector.dataset.seat);
   updateClock();
 }
 
 function updateClock() {
   const clock = screen.querySelector("[data-clock]");
   if (!clock || !room?.deadline) return;
-  const seconds = Math.max(0, Math.ceil((room.deadline - Date.now() - clockOffset) / 1000));
-  clock.textContent = seconds + " วิ";
+  const remaining = Math.max(0, (room.deadline - Date.now() - clockOffset) / 1000);
+  const ceiling = room.pending ? room.responseSeconds : room.phase === "draft" ? room.draftSeconds : room.turnSeconds;
+  const seconds = Math.ceil(remaining);
+  clock.querySelector("[data-clock-text]").textContent = seconds + " วิ";
+  clock.style.setProperty("--clock-left", Math.min(100, 100 * remaining / ceiling).toFixed(1) + "%");
   clock.classList.toggle("urgent", seconds <= 3);
 }
 
@@ -471,7 +604,9 @@ function startTargeting(next) {
   selection = next;
   discards = null;
   render();
-  screen.querySelector(".army.available")?.scrollIntoView({ block: "nearest" });
+  const firstTarget = screen.querySelector(".army.available");
+  screen.querySelector(".card-table")?.scrollIntoView({ block: "nearest" });
+  firstTarget?.focus({ preventScroll: true });
 }
 
 async function copyText(value, message) {
@@ -493,6 +628,12 @@ document.addEventListener("input", event => {
   if (event.target.id === "room-code") codeInput = event.target.value;
 });
 
+document.addEventListener("change", event => {
+  if (event.target.id !== "turn-time" || !room) return;
+  if (busy) { event.target.value = String(room.turnSeconds); return; }
+  send({ type: "setTurnTime", seconds: Number(event.target.value) });
+});
+
 document.addEventListener("submit", event => {
   if (event.target.id === "entry-form") {
     event.preventDefault();
@@ -506,6 +647,7 @@ document.addEventListener("click", event => {
   const { act, value } = button.dataset;
   if (act === "rules") document.querySelector("#rules").showModal();
   else if (act === "deck") showDeck();
+  else if (act === "inspect-seat") inspectSeat(value);
   else if (act === "generals") showGenerals();
   else if (act === "general-filter") { showGenerals(value); document.querySelector(`#general-deck [data-value="${value}"]`)?.focus({ preventScroll: true }); }
   else if (act === "deck-filter") showDeck(value);

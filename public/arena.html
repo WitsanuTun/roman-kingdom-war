@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=generals1">
-  <script src="/arena.js?v=generals1" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=table1">
+  <script src="/arena.js?v=table1" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -42,6 +42,12 @@
       <li>อุบายหน่วงเวลาจะขึ้นใต้ชื่อกองทัพ และเริ่มทำงานตอนต้นเทิร์นถัดไปของกองนั้น</li>
       <li>เหลือกองเดียวชนะ ถ้าครบ 8 รอบ ให้นับจำนวนทหารของกองที่ยังเล่นอยู่</li>
     </ol>
+  </dialog>
+  <dialog id="seat-info" class="rules" aria-labelledby="seat-name">
+    <form method="dialog" class="dialog-heading">
+      <h2 id="seat-name"></h2><button class="ghost" aria-label="ปิดข้อมูลกองทัพ">ปิด</button>
+    </form>
+    <div class="seat-info-body"></div>
   </dialog>
   <dialog id="playing-deck" class="deck-dialog" aria-labelledby="deck-title">
     <div class="deck-dialog-inner">
