@@ -7,6 +7,9 @@ const navRoom = document.querySelector("#nav-room");
 const playChoice = document.querySelector("#play-choice");
 const stealChoice = document.querySelector("#steal-choice");
 const stealStatus = stealChoice.querySelector(".steal-status");
+const combatDialog = document.querySelector("#combat");
+const combatBody = combatDialog.querySelector(".combat-body");
+const combatStatus = combatDialog.querySelector(".combat-status");
 const storedKey = "roman-arena-seat-v1";
 const url = new URL(location.href);
 const codeParam = (url.searchParams.get("room") || "").toUpperCase().slice(0, 6);
@@ -22,6 +25,9 @@ let busy = false;
 let clockOffset = 0;
 let toastTimer;
 let networkFailed = false;
+let combatQueue = [];
+let shownCombat = null;
+let combatTimer;
 
 function readSeat(storage) {
   try {
@@ -65,7 +71,8 @@ function setAddress(code) {
 function notice(message, error = false) {
   statusElement.hidden = true;
   stealStatus.hidden = true;
-  const status = stealChoice.open ? stealStatus : statusElement;
+  combatStatus.hidden = true;
+  const status = combatDialog.matches(":modal") ? combatStatus : stealChoice.open ? stealStatus : statusElement;
   status.hidden = false;
   status.textContent = message;
   status.classList.toggle("error", error);
@@ -105,15 +112,11 @@ function accept(next) {
   render();
   animateDraws(previous, next);
   syncStealChoice();
+  syncCombat(previous);
   if (previous?.pending?.source === "steal" && previous.pending.attacker === room.me
     && !room.pending && previous.turn === room.turn) {
     const stolen = room.hand.find(card => !previous.hand.some(item => item.id === card.id));
     if (stolen) notice("ชิงไพ่สำเร็จ · ได้" + playingCards[stolen.kind].name + " เข้ามือ");
-  }
-  if (room.pending?.source !== "steal" && room.pending?.target === room.me && room.pending.id !== previous?.pending?.id) {
-    document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
-    screen.querySelector(".turn-bar")?.scrollIntoView({ block: "nearest" });
-    screen.querySelector("[data-act='guard-first'], [data-act='pass']")?.focus({ preventScroll: true });
   }
 }
 
@@ -216,6 +219,7 @@ function goHome() {
   setAddress(null);
   closePlayChoice();
   syncStealChoice();
+  clearCombat();
   document.querySelector("#seat-info[open]")?.close();
   document.querySelectorAll(".flying-card").forEach(card => card.remove());
   render();
@@ -252,7 +256,7 @@ function entry() {
       </section>
     </div>
     <section class="guide-row" aria-label="วิธีเล่นแบบย่อ">
-      <div class="guide-item"><span class="glyph" aria-hidden="true">✦</span><div><h3>เลือกแม่ทัพ</h3><p>สุ่มมาให้เลือก 2 คน สกิลต่างกัน</p></div></div>
+      <div class="guide-item"><span class="glyph" aria-hidden="true">✦</span><div><h3>เลือกแม่ทัพ</h3><p>สุ่มให้ 5 คน เลือกลงสนาม 1 คน</p></div></div>
       <div class="guide-item"><span class="glyph" aria-hidden="true">⚔</span><div><h3>โจมตีและวางอุบาย</h3><p>ใช้ได้อย่างละ 1 ครั้งในเทิร์น</p></div></div>
       <div class="guide-item"><span class="glyph" aria-hidden="true">⛨</span><div><h3>รักษากองทัพ</h3><p>เริ่มด้วยทหาร 4 นาย เหลือกองเดียวชนะ</p></div></div>
     </section>
@@ -330,7 +334,7 @@ function draftScreen() {
       ${generalFace(general)}
     </button>`).join("");
   return `
-    <div class="section-head"><div><div class="eyebrow">เตรียมการรบ</div><h1>เลือกขุนพล</h1><p class="subtle">เลือก 1 คนจาก 2 ตัวเลือกของคุณ</p></div>${clockMarkup()}</div>
+    <div class="section-head"><div><div class="eyebrow">เตรียมการรบ</div><h1>เลือกขุนพล</h1><p class="subtle">${options ? "เลือก 1 คนจาก " + room.offers.length + " ตัวเลือกของคุณ" : "เลือกขุนพลแล้ว"}</p></div>${clockMarkup()}</div>
     <div class="draft-grid">
       <section class="panel"><h2>${options ? "ขุนพลของคุณ" : "เลือกเรียบร้อยแล้ว"}</h2>${options ? `<div class="choices">${options}</div>` : '<p class="subtle">รอผู้เล่นคนอื่นเลือกแม่ทัพ</p>'}</section>
       <section class="panel"><h2>ผู้เล่น</h2><ul class="ready-list">${room.players.map(player =>
@@ -454,12 +458,11 @@ function turnBar() {
     }
     const needAnswer = target.id === room.me;
     const counter = counterKind(room.pending.source);
-    const responseCard = room.hand.find(card => card.kind === counter);
     const action = playingCards[room.pending.source]?.name;
     const title = needAnswer ? (counter === "sword" ? "คุณถูกท้าดวล" : "คุณกำลังถูกโจมตี") : "รอ " + target.name + " ตอบ";
     const detail = active.name + (action ? " ใช้" + action : " โจมตี") + (needAnswer ? " · ถ้าผ่านจะเสียทหาร 1 นาย" : "");
     return `<section class="turn-bar defense"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div>
-      <div class="turn-actions">${clockMarkup()}${needAnswer ? `<button class="primary" data-act="guard-first" ${responseCard ? "" : "disabled"}>${counter === "sword" ? "ใช้ดาบ" : "ใช้โล่"}</button><button class="danger" data-act="pass">ผ่าน</button>` : ""}</div></section>`;
+      <div class="turn-actions">${clockMarkup()}</div></section>`;
   }
   const title = myTurn() ? (selection ? "เลือกเป้าหมาย" : "เทิร์นของคุณ") : "เทิร์นของ " + active.name;
   const detail = !me.troops ? "กองทัพออกจากเกมแล้ว คุณยังดูต่อได้"
@@ -543,6 +546,101 @@ function syncStealChoice() {
   document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
   stealChoice.showModal();
   updateClock();
+}
+
+function closeCombat() {
+  clearTimeout(combatTimer);
+  if (combatDialog.open) combatDialog.close();
+  shownCombat = null;
+}
+
+function clearCombat() {
+  combatQueue = [];
+  closeCombat();
+}
+
+function showCombat(battle, responseCard) {
+  closeCombat();
+  const attacker = room.players.find(player => player.id === battle.attacker);
+  const target = room.players.find(player => player.id === battle.target);
+  const action = battle.source === "duel" ? "ท้าดวล"
+    : battle.source === "fire" ? "ใช้แผนเพลิงใส่" : "โจมตี";
+  const counter = counterKind(battle.source);
+  const protection = counter === "sword" ? "ดาบ" : "โล่";
+  const label = battle.source === "sacrifice" ? "สละทหารเพื่อโจมตี"
+    : playingCards[battle.source]?.name ?? playingCards.sword.name;
+  const outcome = {
+    blocked: protection + "ป้องกันสำเร็จ",
+    hit: battle.troops ? "เสียทหาร 1 นาย" : "เสียทหาร 1 นาย · ออกจากการรบ",
+    discard: "เสียไพ่ 1 ใบจากผลดาบเหมันต์",
+    recovered: "เสียทหาร 1 นาย · ฟื้นจากสกิลขุนพล",
+  };
+  combatDialog.dataset.result = battle.outcome ?? "attack";
+  combatStatus.hidden = true;
+  combatBody.innerHTML = `
+    <span class="combat-flash" aria-hidden="true"></span>
+    <span class="combat-symbol" aria-hidden="true">${battle.outcome === "blocked" ? playingCards[counter].icon : "⚔"}</span>
+    <p class="combat-kind">${esc(label)}</p>
+    <h2 id="combat-title"><span>${esc(attacker.name)}</span> <em>${action}</em> <span>${esc(target.name)}</span></h2>
+    ${responseCard ? `
+      <div class="combat-guard">
+        <img src="/card-art/${counter}.webp" width="480" height="480" alt="">
+        <div><p>${esc(playingCards[counter].name)}</p>${clockMarkup()}</div>
+      </div>
+      <div class="play-choice-actions">
+        <button class="danger" type="button" data-act="pass">ผ่าน</button>
+        <button class="primary" type="button" data-act="guard" data-value="${esc(responseCard.id)}" autofocus>ใช้${protection}</button>
+      </div>` : `
+      <p class="combat-outcome" role="status">${battle.unarmed ? "ไม่มีไพ่" + protection + " · " : ""}${outcome[battle.outcome] ?? "กำลังรอการป้องกัน"}</p>
+      ${battle.outcome ? `<div class="combat-troops" aria-label="เหลือทหาร ${battle.troops} นาย">${Array.from({length:room.maxTroops}, (_, index) =>
+        `<span aria-hidden="true" class="${index >= battle.troops ? "spent" : ""} ${battle.outcome === "hit" && index === battle.troops ? "lost" : ""}">◆</span>`).join("")}</div>` : ""}`}
+    `;
+  shownCombat = battle;
+  if (responseCard) {
+    document.querySelector("#playing-deck[open], #general-deck[open], #seat-info[open], #rules[open]")?.close();
+    combatDialog.showModal();
+    updateClock();
+  } else {
+    const focus = document.activeElement;
+    combatDialog.show();
+    focus?.focus({ preventScroll: true });
+    combatTimer = setTimeout(() => {
+      closeCombat();
+      playCombatResult();
+    }, battle.outcome ? 1800 : 1300);
+  }
+}
+
+function playCombatResult() {
+  if (!combatDialog.matches(":modal") && combatQueue.length) showCombat(combatQueue.shift());
+}
+
+function syncCombat(previous) {
+  if (room.phase !== "playing" && room.phase !== "finished") {
+    clearCombat();
+    return;
+  }
+  const pending = room.pending;
+  const attack = pending?.source !== "steal" ? pending : null;
+  const history = room.combat ?? [];
+  const prior = new Map((previous?.combat ?? []).map(battle => [battle.id, battle.outcome]));
+  if (previous && previous.phase !== "lobby") {
+    combatQueue.push(...history.filter(battle => battle.outcome && !prior.get(battle.id)));
+    combatQueue = combatQueue.slice(-5);
+  }
+  if (attack && attack.target === room.me) {
+    const card = room.hand.find(item => item.kind === counterKind(attack.source));
+    if (card) {
+      if (shownCombat?.id !== attack.id) showCombat(attack, card);
+      return;
+    }
+  }
+  if (combatDialog.matches(":modal")) closeCombat();
+  if (combatQueue.length && (!shownCombat || !shownCombat.outcome)) {
+    playCombatResult();
+  } else if (!shownCombat && attack && attack.id !== previous?.pending?.id) {
+    showCombat(attack);
+  }
 }
 
 function showDeck(filter = "all") {
@@ -736,6 +834,7 @@ playChoice.addEventListener("cancel", event => {
 });
 
 stealChoice.addEventListener("cancel", event => event.preventDefault());
+combatDialog.addEventListener("cancel", event => event.preventDefault());
 
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-act]");
@@ -771,9 +870,8 @@ document.addEventListener("click", event => {
   } else if (act === "target" && selection) {
     if (selection.card) showPlayChoice(value);
     else send({ type: "sacrifice", use: "attack", target: value });
-  } else if (act === "pass" || act === "guard" || act === "guard-first") {
-    const card = act === "guard-first" ? room.hand.find(item => item.kind === counterKind(room.pending?.source))?.id : value;
-    send({ type: "defend", card });
+  } else if (act === "pass" || act === "guard") {
+    send({ type: "defend", card: value });
   } else if (act === "sacrifice-attack") startTargeting({ kind: "sacrifice" });
   else if (act === "sacrifice-draw") send({ type: "sacrifice", use: "draw" });
   else if (act === "end") {

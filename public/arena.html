@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=table3">
-  <script src="/arena.js?v=table3" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=table4">
+  <script src="/arena.js?v=table4" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -33,9 +33,9 @@
       <button class="ghost" aria-label="ปิดวิธีเล่น">ปิด</button>
     </form>
     <ol>
-      <li>เลือกแม่ทัพ 1 คนจากตัวเลือก 2 คน เริ่มเกมด้วยทหาร 4 นายและไพ่ 3 ใบ</li>
+      <li>เลือกแม่ทัพ 1 คนจากตัวเลือก 5 คน เริ่มเกมด้วยทหาร 4 นายและไพ่ 3 ใบ</li>
       <li>ต้นเทิร์นจั่ว 1 ใบ ใช้ไพ่โจมตีได้ 1 ครั้งและใช้อุบายได้ 1 ใบ</li>
-      <li>เมื่อมีปุ่มใช้โล่ คุณมีเวลา 20 วินาทีในการป้องกัน หรือกดผ่านและเสียทหาร 1 นาย</li>
+      <li>ถ้ามีไพ่โล่ในมือ คุณมีเวลา 20 วินาทีเพื่อใช้โล่หรือกดผ่าน ถ้าไม่มีโล่ เกมจะคิดผลโจมตีทันที</li>
       <li>เมื่อใช้ชิงสัมภาระ เลือกไพ่คว่ำของคู่แข่ง 1 ใบหรือกดสุ่มเลือก ระบบจะสุ่มให้ถ้าหมดเวลา</li>
       <li>ถ้าเหลือทหารอย่างน้อย 2 นาย สละ 1 นายเพื่อโจมตีหรือจั่ว 2 ใบได้หนึ่งครั้งต่อเทิร์น</li>
       <li>ติดตั้งอุปกรณ์ได้หนึ่งชิ้นต่อกอง การติดตั้งใช้สิทธิ์อุบายและแทนชิ้นเดิมทันที</li>
@@ -67,6 +67,10 @@
       <button class="secondary" type="button" data-act="take-stolen-card">สุ่มเลือก</button>
     </div>
     <p class="steal-status" role="status" hidden></p>
+  </dialog>
+  <dialog id="combat" class="combat" aria-labelledby="combat-title">
+    <div class="combat-body"></div>
+    <p class="combat-status" role="status" hidden></p>
   </dialog>
   <dialog id="seat-info" class="rules" aria-labelledby="seat-name">
     <form method="dialog" class="dialog-heading">
