@@ -485,7 +485,9 @@ input::placeholder { color: #a19184; opacity: 1; }
   *, *::before, *::after { transition: none !important; }
 }
 
-.skill-detail { margin: -5px 0 8px; font-size: .86rem; }
+.skill-detail { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: -5px 0 8px; font-size: .86rem; }
+.skill-state { color: #c5dfb8; font-weight: 750; }
+.skill-state.used { color: #d9bc9a; }
 .card.delayed { --card-tone: #917cab; --card-top: #514466; }
 
 .general-card {

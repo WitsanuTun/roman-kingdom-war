@@ -5,111 +5,80 @@ export const generalGroups = [
   { key: "supply", label: "เสบียง", base: 400, count: 34, family: "ฟรูเมนตา" },
 ];
 
+export const generalSkills = {
+  firstAttack: { name: "เปิดแนว", event: "attackCard", limit: "game", reward: "draw", count: 2 },
+  attackHit: { name: "แรงส่ง", event: "attackHit", limit: "turn", reward: "draw", count: 1 },
+  attackBlocked: { name: "ตั้งหลักบุก", event: "attackBlocked", limit: "turn", reward: "draw", count: 1 },
+  shieldAttack: { name: "พลิกโล่", event: "convert", limit: "turn", reward: "convert" },
+  sacrificeAttack: { name: "พลีเปิดทาง", event: "sacrificeAttack", limit: "turn", reward: "draw", count: 1 },
+  guardDraw: { name: "รักษาแนว", event: "guard", limit: "round", reward: "draw", count: 1 },
+  lossDraw: { name: "เสบียงหลังแนว", event: "lost", limit: "round", reward: "draw", count: 1 },
+  recover: { name: "กองสุดท้าย", event: "lost", limit: "game", reward: "heal", count: 1 },
+  guardRecover: { name: "โล่คุ้มค่าย", event: "guard", limit: "game", reward: "healOrDraw", count: 1 },
+  guardReserve: { name: "คลังแนวรับ", event: "guard", limit: "game", reward: "draw", count: 2 },
+  tacticDraw: { name: "อ่านเกม", event: "tactic", limit: "turn", reward: "draw", count: 1 },
+  equipDraw: { name: "ยกเครื่อง", event: "equip", limit: "turn", reward: "draw", count: 1 },
+  firstPlan: { name: "เปิดแผน", event: "plan", limit: "game", reward: "draw", count: 2 },
+  planRecover: { name: "กองหนุนพร้อม", event: "plan", limit: "game", reward: "healOrDraw", count: 1 },
+  leanTactic: { name: "แผนสำรอง", event: "tactic", handMax: 2, limit: "turn", reward: "draw", count: 2 },
+  firstDraw: { name: "เปิดคลัง", event: "start", limit: "game", reward: "draw", count: 2 },
+  startDraw: { name: "เบิกเสบียง", event: "start", handMax: 3, limit: "turn", reward: "draw", count: 1 },
+  endDraw: { name: "เสบียงท้ายวัน", event: "end", handMax: 2, limit: "turn", reward: "draw", count: 1 },
+  sacrificeDraw: { name: "แลกเสบียง", event: "sacrificeDraw", limit: "game", reward: "draw", count: 2 },
+  stash: { name: "ถุงสำรอง", event: "end", handMax: 4, limit: "game", reward: "draw", count: 2 },
+};
+
+const triggers = {
+  attackCard: "เมื่อเล่นไพ่โจมตี",
+  attackHit: "เมื่อการโจมตีปกติทำให้คู่แข่งเสียทหาร",
+  attackBlocked: "เมื่อคู่แข่งใช้โล่กันการโจมตีปกติของคุณ",
+  convert: "ในเทิร์นของคุณ ใช้ไพ่โล่แทนไพ่โจมตีได้",
+  sacrificeAttack: "เมื่อสละทหารเพื่อโจมตี",
+  guard: "เมื่อใช้โล่กันการโจมตีหรือใช้ดาบตอบท้าดวลสำเร็จ",
+  lost: "เมื่อถูกโจมตีหรือโดนอุบายจนเสียทหารและยังอยู่ในเกม",
+  tactic: "หลังใช้อุบายเสร็จ",
+  equip: "หลังติดตั้งอุปกรณ์ชิ้นใดก็ได้",
+  plan: "หลังใช้อุบายเสร็จหรือติดตั้งอุปกรณ์",
+  start: "ตอนจั่วไพ่ต้นเทิร์นของคุณ",
+  end: "เมื่อจบเทิร์นของคุณ",
+  sacrificeDraw: "เมื่อสละทหารเพื่อจั่วไพ่",
+};
+
+const timing = { turn: "1 ครั้งต่อเทิร์น", round: "1 ครั้งต่อรอบ", game: "1 ครั้งต่อเกม" };
+const rewards = {
+  draw: count => "จั่วเพิ่ม " + count + " ใบ",
+  heal: count => "ได้ทหารคืน " + count + " นาย",
+  healOrDraw: count => "ได้ทหารคืน " + count + " นาย ถ้าทหารเต็มให้จั่วแทน " + count + " ใบ",
+  convert: () => "",
+};
+
 const originals = {
   assault: [
-    ["เอลิอุส", "เปิดแนว", "hit", "normalFull", "turn", "draw", 1, "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีทหารครบ 4 นาย"],
-    ["วาเลเรีย", "ตั้งหลักบุก", "blocked", "normal", "turn", "draw", 1, "เมื่อการโจมตีปกติของคุณถูกกัน"],
-    ["รูฟุส", "พลิกโล่", "convert", "always", "round", "convert", 0, "ในเทิร์นของคุณ ใช้ไพ่โล่แทนไพ่โจมตีปกติได้"],
-    ["อ็อกตาเวีย", "ตีฉวยโอกาส", "hit", "normalUnderdogWithHand", "turn", "discard", 1, "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีทหารมากกว่าคุณก่อนถูกตี"],
-    ["มาร์คุส", "ภารกิจเบา", "declare", "normalEmptyUnarmed", "turn", "draw", 1, "เมื่อใช้ไพ่โจมตีปกติจนมือว่างและคุณไม่มีอุปกรณ์"],
-    ["ออเรเลีย", "ลุยตามแผน", "hit", "normalWithTactic", "turn", "draw", 1, "เมื่อโจมตีปกติสำเร็จหลังใช้อุบายจากมือในเทิร์นเดียวกัน"],
-    ["คัสซิอุส", "พลีเปิดทาง", "hit", "sacrifice", "turn", "draw", 1, "เมื่อสละทหารแล้วโจมตีสำเร็จ"],
-    ["ฟาเบีย", "อ่านเกราะ", "hit", "normalTargetEquipped", "turn", "draw", 1, "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่ติดอุปกรณ์อยู่ก่อนถูกตี"],
+    ["เอลิอุส", "firstAttack"], ["วาเลเรีย", "attackBlocked"], ["รูฟุส", "shieldAttack"],
+    ["อ็อกตาเวีย", "attackHit"], ["มาร์คุส", "firstAttack"], ["ออเรเลีย", "attackHit"],
+    ["คัสซิอุส", "sacrificeAttack"], ["ฟาเบีย", "shieldAttack"],
   ],
   guard: [
-    ["ลิเวีย", "รักษาแนว", "block", "troopsLow", "round", "draw", 1, "เมื่อใช้โล่ป้องกันสำเร็จขณะมีทหารไม่เกิน 2 นาย"],
-    ["ไททุส", "โล่คุ้มค่าย", "block", "againstTactic", "round", "draw", 1, "เมื่อใช้โล่กันจู่โจมฉับพลัน ฝนศร หรือพายุอสนี"],
-    ["คอร์เนเลีย", "ตั้งดาบรับ", "duel", "always", "round", "draw", 1, "เมื่อใช้ไพ่ดาบตอบท้าดวลสำเร็จ"],
-    ["เดซิมุส", "กองสุดท้าย", "lost", "oneTroop", "game", "heal", 1, "เมื่อเสียทหารจากการโจมตีหรืออุบายจนเหลือ 1 นาย"],
-    ["ปอร์เชีย", "ถอนกำลัง", "end", "endNoAttack", "turn", "draw", 1, "เมื่อจบเทิร์นโดยยังเหลือสิทธิ์โจมตีและมีไพ่ไม่เกิน 1 ใบ"],
-    ["เซอร์วิอุส", "เกราะยืนหยัด", "lost", "ownEquipped", "round", "draw", 1, "เมื่อเสียทหารจากการโจมตีหรืออุบายขณะยังมีอุปกรณ์"],
-    ["อันโตเนีย", "รักษาแนวหลัง", "block", "oneTroop", "game", "heal", 1, "เมื่อใช้โล่ป้องกันสำเร็จขณะเหลือทหาร 1 นาย"],
-    ["อัปปิอุส", "คงแนว", "block", "blockEmptyEquipped", "round", "draw", 1, "เมื่อใช้โล่ป้องกันจนมือว่างขณะมีอุปกรณ์"],
+    ["ลิเวีย", "guardDraw"], ["ไททุส", "guardRecover"], ["คอร์เนเลีย", "guardReserve"],
+    ["เดซิมุส", "recover"], ["ปอร์เชีย", "lossDraw"], ["เซอร์วิอุส", "lossDraw"],
+    ["อันโตเนีย", "guardRecover"], ["อัปปิอุส", "guardDraw"],
   ],
   tactic: [
-    ["ซาบีนา", "ตราหน่วยสอดแนม", "tactic", "intel", "turn", "draw", 1, "หลังใช้ชิงสัมภาระ ตัดเสบียง หรือยืมดาบ"],
-    ["ฟลาวิอุส", "บันทึกคำสั่ง", "tactic", "delayed", "turn", "draw", 1, "หลังวางอุบายหน่วงเวลาที่กองคู่แข่ง"],
-    ["จูเลีย", "โฉบท้ายค่าย", "hit", "offensiveTactic", "turn", "draw", 1, "เมื่อจู่โจมฉับพลัน ฝนศร หรือท้าดวลทำให้คู่แข่งเสียทหาร"],
-    ["ซุลพิเซีย", "ยกเครื่อง", "equip", "replaced", "turn", "draw", 1, "หลังติดอุปกรณ์ชิ้นใหม่แทนชิ้นเดิม"],
-    ["กายอุส", "แผนสำรอง", "blocked", "offensiveTactic", "turn", "draw", 1, "เมื่อคู่แข่งใช้ไพ่ตอบจู่โจมฉับพลัน ฝนศร หรือท้าดวลสำเร็จ"],
-    ["เวสตา", "แบ่งเสบียงเร่งด่วน", "tactic", "supplyAtOne", "game", "heal", 1, "หลังใช้ส่งเสบียงขณะเหลือทหาร 1 นาย"],
-    ["ลูคิอุส", "ตรวจเครื่องศึก", "declare", "tacticTargetEquipped", "turn", "draw", 1, "เมื่อใช้จู่โจมฉับพลัน ฝนศร หรือท้าดวลใส่เป้าหมายแรกที่ติดอุปกรณ์"],
-    ["คลอเดีย", "คัดของ", "equip", "equipFirstLowHand", "turn", "draw", 1, "เมื่อติดตั้งในช่องว่างและเหลือไพ่ในมือไม่เกิน 1 ใบ"],
+    ["ซาบีนา", "tacticDraw"], ["ฟลาวิอุส", "firstPlan"], ["จูเลีย", "tacticDraw"],
+    ["ซุลพิเซีย", "equipDraw"], ["กายอุส", "leanTactic"], ["เวสตา", "planRecover"],
+    ["ลูคิอุส", "firstPlan"], ["คลอเดีย", "equipDraw"],
   ],
   supply: [
-    ["เอมิเลีย", "ลำเลียง", "start", "startEmpty", "turn", "draw", 1, "เมื่อเริ่มเทิร์นโดยมือว่าง"],
-    ["เนอร์วา", "บัญชีสนาม", "start", "startFullLowHand", "turn", "draw", 1, "เมื่อเริ่มเทิร์นโดยมีทหารครบ 4 นายและไพ่ไม่เกิน 1 ใบ"],
-    ["คาเอเลีย", "เปิดคลัง", "start", "firstTurn", "game", "draw", 1, "เมื่อเริ่มเทิร์นแรกของตัวเอง"],
-    ["วารุส", "แลกเสบียง", "sacrificeDraw", "always", "turn", "draw", 1, "หลังสละทหารเพื่อจั่วไพ่"],
-    ["อ็อกตาวิอุส", "ถุงสำรอง", "tactic", "reserveLowHand", "turn", "draw", 1, "หลังใช้ทหารสำรองและเหลือไพ่ไม่เกิน 2 ใบ"],
-    ["จูเนีย", "เสบียงท้ายวัน", "end", "endBoth", "turn", "draw", 1, "เมื่อจบเทิร์นที่ใช้ทั้งไพ่โจมตีปกติและไพ่อุบาย และเหลือไพ่ไม่เกิน 2 ใบ"],
+    ["เอมิเลีย", "startDraw"], ["เนอร์วา", "endDraw"], ["คาเอเลีย", "firstDraw"],
+    ["วารุส", "sacrificeDraw"], ["อ็อกตาวิอุส", "stash"], ["จูเนีย", "endDraw"],
   ],
 };
 
-const scenarios = {
-  assault: [
-    ["ตีเปิดทาง", "hit", "normalFull", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีทหารครบ 4 นาย"],
-    ["เร่งแนว", "hit", "normalOwnLow", "เมื่อโจมตีปกติสำเร็จขณะคุณเหลือทหารไม่เกิน 2 นาย"],
-    ["จับตาอาวุธ", "hit", "normalTargetEquipped", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่ติดอุปกรณ์อยู่ก่อนถูกตี"],
-    ["ฉวยช่องว่าง", "hit", "normalTargetUnarmed", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่ไม่มีอุปกรณ์ก่อนถูกตี"],
-    ["อ่านมือ", "hit", "normalTargetMoreCards", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีไพ่เกินจำนวนในมือคุณก่อนถูกตี"],
-    ["กดแนว", "hit", "normalTargetFewerCards", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีไพ่น้อยกว่าคุณก่อนถูกตี"],
-    ["เดินตามแผน", "hit", "normalWithTactic", "เมื่อโจมตีปกติสำเร็จหลังใช้อุบายจากมือในเทิร์นเดียวกัน"],
-    ["ตีล่วงหน้า", "hit", "normalNoTactic", "เมื่อโจมตีปกติสำเร็จในเทิร์นที่คุณยังไม่ได้ใช้อุบายจากมือ"],
-    ["แรงส่ง", "hit", "normalHandLow", "เมื่อโจมตีปกติสำเร็จขณะคุณมีไพ่ในมือไม่เกิน 1 ใบ"],
-    ["เบิกทาง", "declare", "normalOwnEquipped", "เมื่อใช้ไพ่โจมตีปกติขณะติดอุปกรณ์"],
-    ["บุกทัพเบา", "declare", "normalOwnUnarmed", "เมื่อใช้ไพ่โจมตีปกติโดยไม่มีอุปกรณ์"],
-    ["ตั้งหลักใหม่", "blocked", "normalOwnFull", "เมื่อการโจมตีปกติของคุณถูกกันขณะคุณมีทหารครบ 4 นาย"],
-    ["นำทัพเสี่ยง", "hit", "sacrifice", "เมื่อสละทหารแล้วโจมตีสำเร็จ"],
-    ["วัดกำลัง", "hit", "normalUnderdog", "เมื่อโจมตีปกติสำเร็จใส่คู่แข่งที่มีทหารมากกว่าคุณก่อนถูกตี"],
-  ],
-  guard: [
-    ["แนวโล่ต่ำ", "block", "troopsLow", "เมื่อใช้โล่ป้องกันสำเร็จขณะมีทหารไม่เกิน 2 นาย"],
-    ["ทัพเต็มแถว", "block", "normalOwnFull", "เมื่อใช้โล่กันการโจมตีปกติขณะมีทหารครบ 4 นาย"],
-    ["ปิดแนวมือเปล่า", "block", "normalOwnUnarmed", "เมื่อใช้โล่กันการโจมตีปกติโดยไม่มีอุปกรณ์"],
-    ["คุมแนวเกราะ", "block", "normalOwnEquipped", "เมื่อใช้โล่กันการโจมตีปกติขณะติดอุปกรณ์"],
-    ["ต้านอุบาย", "block", "againstTactic", "เมื่อใช้โล่กันจู่โจมฉับพลัน ฝนศร หรือพายุอสนี"],
-    ["รับคำท้า", "duel", "always", "เมื่อใช้ไพ่ดาบตอบท้าดวลสำเร็จ"],
-    ["โล่ใบสุดท้าย", "block", "handEmpty", "เมื่อใช้ไพ่โล่ป้องกันสำเร็จจนมือว่าง"],
-    ["แนวปะทะ", "block", "handMany", "เมื่อใช้ไพ่โล่ป้องกันสำเร็จและยังมีไพ่ 3 ใบขึ้นไป"],
-    ["พยุงกอง", "lost", "twoTroops", "เมื่อเสียทหารจากการโจมตีหรืออุบายจนเหลือ 2 นาย"],
-    ["ธงสุดท้าย", "lost", "oneTroop", "เมื่อเสียทหารจากการโจมตีหรืออุบายจนเหลือ 1 นาย"],
-    ["ยืนหลังเกราะ", "lost", "ownEquipped", "เมื่อเสียทหารจากการโจมตีหรืออุบายขณะยังมีอุปกรณ์"],
-    ["คืนรูปแถว", "lost", "ownUnarmed", "เมื่อเสียทหารจากการโจมตีหรืออุบายขณะไม่มีอุปกรณ์"],
-    ["แนวแตกแรก", "lost", "threeTroops", "เมื่อเสียทหารจากการโจมตีหรืออุบายจนเหลือ 3 นาย"],
-    ["ทนแผนค่าย", "lost", "directTactic", "เมื่อเสียทหารจากแผนเพลิงหรือพายุอสนีและยังอยู่ในเกม"],
-  ],
-  tactic: [
-    ["เก็บตราคำสั่ง", "tactic", "delayed", "หลังวางอุบายหน่วงเวลา"],
-    ["รับเสบียง", "tactic", "supply", "หลังใช้ไพ่ส่งเสบียง"],
-    ["ข่าวสนาม", "tactic", "intel", "หลังใช้ชิงสัมภาระ ตัดเสบียง หรือยืมดาบ"],
-    ["นับผลเพลิง", "tactic", "fire", "หลังใช้ไพ่แผนเพลิง"],
-    ["เรียกกองหนุน", "tactic", "reserve", "หลังใช้ไพ่ทหารสำรอง"],
-    ["ยึดแผนบุก", "hit", "offensiveTactic", "เมื่อจู่โจมฉับพลัน ฝนศร หรือท้าดวลทำให้คู่แข่งเสียทหาร"],
-    ["แก้แผนค้าง", "blocked", "offensiveTactic", "เมื่อคู่แข่งใช้ไพ่ตอบจู่โจมฉับพลัน ฝนศร หรือท้าดวลสำเร็จ"],
-    ["ตรวจอุปกรณ์", "declare", "tacticTargetEquipped", "เมื่อใช้อุบายโจมตีใส่เป้าหมายแรกที่ติดอุปกรณ์"],
-    ["แผนต้านกองใหญ่", "declare", "tacticTargetMoreTroops", "เมื่อใช้อุบายโจมตีใส่เป้าหมายแรกที่มีทหารมากกว่าคุณ"],
-    ["เวียนอุปกรณ์", "equip", "replaced", "หลังติดอุปกรณ์ชิ้นใหม่แทนชิ้นเดิม"],
-    ["เบิกเครื่องมือ", "equip", "equipFirst", "หลังติดอุปกรณ์ในช่องที่ว่าง"],
-    ["เกวียนพร้อม", "equip", "equipCart", "หลังติดตั้งรถเสบียงไม้"],
-    ["พลิกแผน", "tactic", "handEmpty", "หลังคิดผลอุบายจากมือเสร็จและคุณไม่มีไพ่ในมือ"],
-  ],
-  supply: [
-    ["มือว่าง", "start", "startEmpty", "เมื่อเริ่มเทิร์นโดยมือว่าง"],
-    ["คลังพร้อม", "start", "startFullLowHand", "เมื่อเริ่มเทิร์นโดยมีทหารครบ 4 นายและไพ่ไม่เกิน 1 ใบ"],
-    ["เบิกฉุกเฉิน", "start", "startLow", "เมื่อเริ่มเทิร์นโดยคุณมีทหารไม่เกิน 2 นายและไพ่ไม่เกิน 2 ใบ"],
-    ["ออกทัพเต็มกอง", "start", "startFull", "เมื่อเริ่มเทิร์นโดยมีทหารครบ 4 นาย"],
-    ["เสบียงรอบหลัง", "start", "afterFirstTurn", "เมื่อเริ่มเทิร์นของคุณตั้งแต่เทิร์นที่ 2 เป็นต้นไป"],
-    ["ล้อเกวียน", "start", "ownCart", "เมื่อเริ่มเทิร์นขณะติดรถเสบียงไม้"],
-    ["เบิกของประจำตัว", "start", "ownWeapon", "เมื่อเริ่มเทิร์นขณะติดอาวุธ"],
-    ["เสบียงทัพเบา", "start", "startUnarmed", "เมื่อเริ่มเทิร์นโดยไม่มีอุปกรณ์และมีไพ่ไม่เกิน 2 ใบ"],
-    ["ถุงกองหนุน", "tactic", "reserveLowHand", "หลังใช้ทหารสำรองและเหลือไพ่ไม่เกิน 2 ใบ"],
-    ["เติมเสบียงครึ่งทัพ", "tactic", "supplyAtTwo", "หลังใช้ส่งเสบียงขณะมีทหาร 2 นาย"],
-    ["แลกของในค่าย", "sacrificeDraw", "always", "หลังสละทหารเพื่อจั่วไพ่"],
-    ["เดิมพันเสบียง", "sacrificeDraw", "oneTroop", "หลังสละทหารเพื่อจั่วไพ่จนเหลือทหาร 1 นาย"],
-    ["สรุปเสบียง", "end", "endBoth", "เมื่อจบเทิร์นหลังใช้ทั้งไพ่โจมตีปกติและไพ่อุบาย และเหลือไพ่ไม่เกิน 2 ใบ"],
-    ["เก็บก่อนพัก", "end", "endNoAttack", "เมื่อจบเทิร์นโดยยังเหลือสิทธิ์โจมตีและมีไพ่ไม่เกิน 1 ใบ"],
-  ],
+const groupSkills = {
+  assault: ["firstAttack", "attackHit", "shieldAttack", "attackBlocked", "sacrificeAttack"],
+  guard: ["guardDraw", "lossDraw", "guardReserve", "guardRecover", "recover"],
+  tactic: ["firstPlan", "tacticDraw", "equipDraw", "leanTactic", "planRecover"],
+  supply: ["startDraw", "firstDraw", "endDraw", "stash", "sacrificeDraw"],
 };
 
 const names = [
@@ -119,32 +88,26 @@ const names = [
   "พริสกา", "วิเทลลิอุส", "ซิลานา", "จูเลียนุส",
 ];
 
-function makeGeneral(group, index, [name, skill, event, condition, limit, reward, count, trigger]) {
-  const outcome = reward === "convert" ? ""
-    : reward === "heal" ? " เพิ่มทหารให้ตัวเอง " + count + " นาย"
-      : reward === "discard" ? " สุ่มทิ้งไพ่ในมือของคู่แข่งนั้น " + count + " ใบ"
-        : " จั่ว " + count + " ใบ";
-  const timing = { turn: "สูงสุด 1 ครั้งต่อเทิร์น", round: "สูงสุด 1 ครั้งต่อรอบ",
-    even: "เฉพาะรอบคู่และสูงสุด 1 ครั้งต่อรอบ", game: "ครั้งเดียวต่อเกม" }[limit];
-
+function makeGeneral(group, index, name, skillId) {
+  const id = group.base + index + 1;
+  const { name: skill, event, limit, reward, count, handMax } = generalSkills[skillId];
+  const handCheck = handMax === undefined ? "" : " ถ้ามีไพ่ในมือไม่เกิน " + handMax + " ใบ"
+    + (event === "start" ? " ก่อนจั่ว" : "");
+  const outcome = rewards[reward](count);
   return {
-    id: group.base + index + 1, name, group: group.key, groupName: group.label, troops: 4,
-    skill, effect: "general-" + (group.base + index + 1), text: trigger + outcome + " · " + timing,
-    rule: { event, condition, limit, reward, count },
+    id, name, group: group.key, groupName: group.label, troops: 4,
+    skill, effect: "general-" + id, skillId,
+    text: triggers[event] + handCheck + (outcome ? " " + outcome : "") + " · " + timing[limit],
   };
 }
 
 export const generals = generalGroups.flatMap(group => {
   const first = originals[group.key];
+  const skills = groupSkills[group.key];
   return Array.from({ length: group.count }, (_, index) => {
-    if (index < first.length) return makeGeneral(group, index, first[index]);
     const offset = index - first.length;
-    const [skill, event, condition, trigger] = scenarios[group.key][Math.floor(offset / 2)];
-    const singleUse = offset % 2 === 1;
-    const name = names[offset] + " " + group.family;
-    const title = singleUse ? skill + "ครั้งสำคัญ" : skill + "รอบคู่";
-    return makeGeneral(group, index,
-      [name, title, event, condition, singleUse ? "game" : "even", "draw", singleUse ? 2 : 1, trigger]);
+    const [name, skillId] = first[index] ?? [names[offset] + " " + group.family, skills[offset % skills.length]];
+    return makeGeneral(group, index, name, skillId);
   });
 });
 

@@ -1,4 +1,4 @@
-import { generalGroups, generals } from "./generals.mjs?v=generals1";
+import { generalGroups, generals } from "./generals.mjs?v=generals2";
 import { cards as playingCards, counterKind, targetReason } from "./playing-cards.mjs?v=cards06";
 
 const screen = document.querySelector("#screen");
@@ -694,6 +694,8 @@ function resultPanel() {
 
 function arena() {
   const me = localPlayer();
+  const skill = room.skillStatus;
+  const usedIn = { turn: "ในเทิร์นนี้", round: "ในรอบนี้", game: "ในเกมนี้" };
   return `
     <div class="section-head arena-head"><h1>สนามรบ</h1><span class="arena-limit">${room.turnSeconds} วิ / เทิร์น</span></div>
     <div class="arena-layout">
@@ -702,7 +704,8 @@ function arena() {
         ${cardTable()}
         <section class="panel hand-panel">
           <div class="hand-title"><h2>ไพ่ในมือ · ${room.hand.length} ใบ</h2><span class="counter" title="${esc(me.commander.text)}">${esc(me.commander.name)} · ${esc(me.commander.skill)}</span></div>
-          <p class="skill-detail subtle">${esc(me.commander.text)}</p>
+          <p class="skill-detail">${skill ? `<span class="skill-state${skill.used ? " used" : ""}">${skill.used ? "ใช้สกิลแล้ว" + usedIn[skill.limit] : "สกิลยังใช้ได้"}</span>` : ""}
+            <span class="subtle">${esc(me.commander.text)}</span></p>
           ${me.equipment ? `<p class="equipped-detail"><strong>${esc(playingCards[me.equipment].name)}</strong> · ${esc(playingCards[me.equipment].text)}</p>` : ""}
           <div class="hand-area">${room.hand.length ? room.hand.map(handCard).join("") : '<p class="subtle">ไม่มีไพ่ในมือ</p>'}</div>
           ${handControls()}
