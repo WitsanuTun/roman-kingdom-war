@@ -627,6 +627,40 @@ button.general-card:hover { border-color: var(--gold-bright); box-shadow: 0 0 0 
 }
 .play-choice-target strong { color: var(--gold-bright); }
 .play-choice-actions button { flex: 1; }
+.lineup-panel { margin-top: 12px; }
+.lineup-panel h2 { font-size: 1rem; }
+.lineup-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.lineup-list li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  padding: 5px 9px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #221915;
+}
+.lineup-list li:first-child { border-color: #aa794a; }
+.lineup-list .unit-portrait, .lineup-list .slot-icon { width: 34px; height: 36px; flex: none; }
+.lineup-list small, .lineup-list strong { display: block; overflow-wrap: anywhere; }
+.lineup-list small { color: var(--muted); font-size: .75rem; }
+.lineup-list li:first-child small { color: var(--gold-bright); }
+.lineup-list strong { font-size: .87rem; }
+.recruit-choice { width: min(810px, calc(100% - 24px)); }
+.recruit-choice #recruit-help { margin-top: 7px; }
+.recruit-options { grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+.recruit-options .general-card { grid-template-rows: auto auto auto auto 1fr; max-width: 245px; }
+.recruit-role { padding: 5px; text-align: center; font-weight: 750; font-size: .85rem; background: #261b15; }
+.recruit-role.new { color: var(--gold-bright); background: #513821; }
+.recruit-status { margin-top: 8px; color: #ffcfba; }
+.recruit-options .general-card:has(.recruit-role.new) { animation: play-card-rise .38s ease-out both; }
 .steal-choice { width: min(490px, calc(100% - 24px)); }
 .steal-choice .play-choice-target { margin: 12px 0 0; }
 .steal-slots {
@@ -653,7 +687,8 @@ button.general-card:hover { border-color: var(--gold-bright); box-shadow: 0 0 0 
   to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .play-choice[open] .play-choice-card, .steal-slots .table-card-back { animation: none; }
+  .play-choice[open] .play-choice-card, .steal-slots .table-card-back,
+  .recruit-options .general-card:has(.recruit-role.new) { animation: none; }
 }
 
 .combat {

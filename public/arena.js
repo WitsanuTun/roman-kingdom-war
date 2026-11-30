@@ -10,6 +10,8 @@ const stealStatus = stealChoice.querySelector(".steal-status");
 const combatDialog = document.querySelector("#combat");
 const combatBody = combatDialog.querySelector(".combat-body");
 const combatStatus = combatDialog.querySelector(".combat-status");
+const recruitChoice = document.querySelector("#recruit-choice");
+const recruitStatus = recruitChoice.querySelector(".recruit-status");
 const storedKey = "roman-arena-seat-v1";
 const url = new URL(location.href);
 const codeParam = (url.searchParams.get("room") || "").toUpperCase().slice(0, 6);
@@ -21,6 +23,7 @@ let session = readSeat(sessionStorage);
 let selection = null;
 let pendingPlay = null;
 let discards = null;
+let recruiting = false;
 let busy = false;
 let clockOffset = 0;
 let toastTimer;
@@ -72,7 +75,9 @@ function notice(message, error = false) {
   statusElement.hidden = true;
   stealStatus.hidden = true;
   combatStatus.hidden = true;
-  const status = combatDialog.matches(":modal") ? combatStatus : stealChoice.open ? stealStatus : statusElement;
+  recruitStatus.hidden = true;
+  const status = recruitChoice.open ? recruitStatus
+    : combatDialog.matches(":modal") ? combatStatus : stealChoice.open ? stealStatus : statusElement;
   status.hidden = false;
   status.textContent = message;
   status.classList.toggle("error", error);
@@ -107,12 +112,14 @@ function accept(next) {
     closePlayChoice();
     selection = null;
     discards = null;
+    recruiting = false;
   }
   room = next;
   render();
   animateDraws(previous, next);
   syncStealChoice();
   syncCombat(previous);
+  syncRecruitChoice();
   if (previous?.pending?.source === "steal" && previous.pending.attacker === room.me
     && !room.pending && previous.turn === room.turn) {
     const stolen = room.hand.find(card => !previous.hand.some(item => item.id === card.id));
@@ -196,6 +203,7 @@ async function send(command) {
     if (credentials === session) {
       selection = null;
       discards = null;
+      recruiting = false;
       const version = room?.version;
       accept(data.room);
       if (room?.version === version) render();
@@ -216,9 +224,11 @@ function goHome() {
   room = null;
   selection = null;
   discards = null;
+  recruiting = false;
   setAddress(null);
   closePlayChoice();
   syncStealChoice();
+  syncRecruitChoice();
   clearCombat();
   document.querySelector("#seat-info[open]")?.close();
   document.querySelectorAll(".flying-card").forEach(card => card.remove());
@@ -350,6 +360,10 @@ function myTurn() {
   return room.phase === "playing" && room.active === room.me && !room.pending;
 }
 
+function attackPending(pending) {
+  return pending && !["recruit", "steal"].includes(pending.source);
+}
+
 function canPlay(card) {
   if (!myTurn()) return false;
   if (card.kind === "sword" || (card.kind === "shield" && (room.canConvertShield ?? (localPlayer().commander.effect === "convert")))) return room.canAttackWithCard ?? !room.flags.attack;
@@ -385,7 +399,7 @@ function army(player, index, count) {
   const x = 50 + 35 * Math.cos(angle);
   const y = 50 + 36 * Math.sin(angle);
   const [compactX, compactY] = compactSeat(index, count, x, y);
-  const classes = ["army", player.id === room.active ? "active" : "", player.id === room.pending?.target ? "target" : "",
+  const classes = ["army", player.id === room.active ? "active" : "", attackPending(room.pending) && player.id === room.pending.target ? "target" : "",
     player.troops ? "" : "fallen", available ? "available" : "", player.id === room.me ? "own-seat" : ""].join(" ");
   const troopIcons = Array.from({ length: room.maxTroops }, (_, number) =>
     `<i${number >= player.troops ? ' class="spent"' : ""}>◆</i>`).join("");
@@ -408,6 +422,15 @@ function army(player, index, count) {
   </button>`;
 }
 
+function generalLineup(player) {
+  const generals = player.lineup ?? [player.commander];
+  const ordered = [player.commander, ...generals.filter(general => general.id !== player.commander.id)];
+  return `<ul class="lineup-list" aria-label="ขุนพลในสนาม">${ordered.map(general => `<li>
+    ${generalPortrait(general, true)}
+    <span><small>${general.id === player.commander.id ? "ขุนพลหลัก" : "ขุนพลรอง"}</small><strong>${esc(general.name)}</strong></span>
+  </li>`).join("")}</ul>`;
+}
+
 function inspectSeat(id) {
   const player = room?.players.find(member => member.id === id);
   if (!player?.commander) return;
@@ -418,6 +441,7 @@ function inspectSeat(id) {
   dialog.querySelector(".seat-info-body").innerHTML = `
     <p><strong>${esc(player.commander.name)}</strong> · ทหาร ${player.troops}/${room.maxTroops} · ไพ่ ${player.handCount} ใบ</p>
     <p><strong>${esc(player.commander.skill)}</strong><br>${esc(player.commander.text)}</p>
+    ${generalLineup(player)}
     ${equipment ? `<p><strong>อุปกรณ์ · ${esc(equipment.name)}</strong><br>${esc(equipment.text)}</p>` : ""}
     ${delayed.length ? `<p><strong>อุบายที่รอทำงาน</strong></p><ul>${delayed.map(card => `<li>${esc(card.name)}</li>`).join("")}</ul>` : ""}`;
   dialog.dataset.seat = id;
@@ -452,6 +476,10 @@ function turnBar() {
   const active = room.players.find(player => player.id === room.active);
   if (room.pending) {
     const target = room.players.find(player => player.id === room.pending.target);
+    if (room.pending.source === "recruit") {
+      const title = room.me === active.id ? "เลือกขุนพลหลัก" : "รอ " + active.name + " เลือกขุนพลหลัก";
+      return `<section class="turn-bar"><div><h2>${esc(title)}</h2></div><div class="turn-actions">${clockMarkup()}</div></section>`;
+    }
     if (room.pending.source === "steal") {
       const title = room.me === active.id ? "เลือกไพ่ที่จะชิง" : "รอ " + active.name + " เลือกไพ่";
       return `<section class="turn-bar"><div><h2>${esc(title)}</h2><p>ชิงสัมภาระ · ${esc(target.name)}</p></div><div class="turn-actions">${clockMarkup()}</div></section>`;
@@ -621,7 +649,7 @@ function syncCombat(previous) {
     return;
   }
   const pending = room.pending;
-  const attack = pending?.source !== "steal" ? pending : null;
+  const attack = attackPending(pending) ? pending : null;
   const history = room.combat ?? [];
   const prior = new Map((previous?.combat ?? []).map(battle => [battle.id, battle.outcome]));
   if (previous && previous.phase !== "lobby") {
@@ -643,6 +671,28 @@ function syncCombat(previous) {
   }
 }
 
+function syncRecruitChoice() {
+  const pending = room?.pending;
+  if (pending?.source !== "recruit" || pending.attacker !== room.me) {
+    if (recruitChoice.open) recruitChoice.close();
+    delete recruitChoice.dataset.pending;
+    return;
+  }
+  if (recruitChoice.dataset.pending === pending.id) return;
+  const me = localPlayer();
+  recruitChoice.dataset.pending = pending.id;
+  recruitStatus.hidden = true;
+  recruitChoice.querySelector(".recruit-options").innerHTML = me.lineup.map(general => {
+    const label = general.id === pending.general ? "ขุนพลที่เพิ่งได้"
+      : general.id === me.commander.id ? "ขุนพลหลักคนเดิม" : "ขุนพลรอง";
+    return `<button class="general-card ${esc(general.group ?? "")}" type="button" data-act="choose-commander" data-value="${general.id}">
+      <span class="recruit-role${general.id === pending.general ? " new" : ""}">${label}</span>${generalFace(general)}
+    </button>`;
+  }).join("");
+  recruitChoice.showModal();
+  updateClock();
+}
+
 function showDeck(filter = "all") {
   const gallery = document.querySelector("#playing-deck");
   const entries = Object.entries(playingCards).filter(([, def]) => filter === "all"
@@ -657,7 +707,7 @@ function showDeck(filter = "all") {
 
 function handCard(card) {
   const def = playingCards[card.kind];
-  const answering = room.pending?.source !== "steal" && room.pending?.target === room.me
+  const answering = attackPending(room.pending) && room.pending.target === room.me
     && card.kind === counterKind(room.pending.source);
   const action = discards ? "discard-card" : answering ? "guard" : canPlay(card) ? "card" : "";
   const tag = action ? "button" : "div";
@@ -667,19 +717,26 @@ function handCard(card) {
     ${cardFace(card.kind, detail)}</${tag}>`;
 }
 
+function discardNeeded() {
+  return recruiting ? room.recruitCost : Math.max(0, room.hand.length - 6);
+}
+
 function handControls() {
   if (!myTurn()) return "";
-  const needed = Math.max(0, room.hand.length - 6);
+  const needed = discardNeeded();
   if (discards) return `
-    <div class="hand-foot"><span class="subtle">เลือกไพ่ทิ้ง ${discards.size} / ${needed} ใบ</span>
+    <div class="hand-foot"><span class="subtle">${recruiting ? "เลือกไพ่ทิ้งเพื่อสุ่มขุนพล" : "เลือกไพ่ทิ้ง"} ${discards.size} / ${needed} ใบ</span>
       <div class="room-actions"><button class="ghost" data-act="cancel">ยกเลิก</button>
-      <button class="primary" data-act="commit-discard" ${discards.size !== needed ? "disabled" : ""}>ทิ้งไพ่และจบเทิร์น</button></div></div>`;
-  const canSacrifice = localPlayer().troops >= 2 && !room.flags.sacrifice;
+      <button class="primary" data-act="commit-discard" ${discards.size !== needed ? "disabled" : ""}>${recruiting ? "ทิ้ง 3 ใบและสุ่มขุนพล" : "ทิ้งไพ่และจบเทิร์น"}</button></div></div>`;
+  const me = localPlayer();
+  const canSacrifice = me.troops >= 2 && !room.flags.sacrifice;
+  const full = (me.lineup?.length ?? 1) >= room.maxGenerals;
   return `<div class="hand-foot">
     <div class="mechanics"><span class="${room.flags.attack && !room.canAttackWithCard ? "used" : ""}">โจมตี</span><span class="${room.flags.tactic ? "used" : ""}">อุบาย / ติดตั้ง</span><span class="${room.flags.sacrifice ? "used" : ""}">สละทหาร</span></div>
     <div class="room-actions">
       <button class="secondary" data-act="sacrifice-attack" ${canSacrifice && !room.flags.attack ? "" : "disabled"}>สละ 1 นายเพื่อโจมตี</button>
       <button class="secondary" data-act="sacrifice-draw" ${canSacrifice && !room.flags.tactic ? "" : "disabled"}>สละ 1 นายเพื่อจั่ว</button>
+      ${room.recruitCost ? `<button class="secondary" data-act="recruit" ${full || room.hand.length < room.recruitCost ? "disabled" : ""}>${full ? "ขุนพลครบ 5 คน" : "สุ่มขุนพล · ทิ้ง 3 ใบ"}</button>` : ""}
       <button class="primary" data-act="end">จบเทิร์น</button>
     </div></div>`;
 }
@@ -710,6 +767,8 @@ function arena() {
           <div class="hand-area">${room.hand.length ? room.hand.map(handCard).join("") : '<p class="subtle">ไม่มีไพ่ในมือ</p>'}</div>
           ${handControls()}
         </section>
+        <section class="panel lineup-panel"><h2>ขุนพลของคุณ · ${me.lineup?.length ?? 1} / ${room.maxGenerals ?? 5} คน</h2>
+          ${generalLineup(me)}</section>
       </div>
       <aside class="panel log-panel"><div class="row-title"><h2>บันทึกการรบ</h2></div>
         <ol class="feed">${room.feed.map(item => `<li class="${item.tone}">${esc(item.text)}</li>`).join("")}</ol></aside>
@@ -793,6 +852,7 @@ function updateClock() {
 function startTargeting(next) {
   selection = next;
   discards = null;
+  recruiting = false;
   render();
   const firstTarget = screen.querySelector(".army.available");
   screen.querySelector(".card-table")?.scrollIntoView({ block: "nearest" });
@@ -838,6 +898,7 @@ playChoice.addEventListener("cancel", event => {
 
 stealChoice.addEventListener("cancel", event => event.preventDefault());
 combatDialog.addEventListener("cancel", event => event.preventDefault());
+recruitChoice.addEventListener("cancel", event => event.preventDefault());
 
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-act]");
@@ -863,6 +924,7 @@ document.addEventListener("click", event => {
   } else if (act === "copy-room" && room) copyText(room.code, "คัดลอกรหัสห้องแล้ว");
   else if (act === "copy-link" && room) copyText(inviteLink(room.code), "คัดลอกลิงก์ชวนเพื่อนแล้ว");
   else if (act === "pick") send({ type: "pick", commander: Number(value) });
+  else if (act === "choose-commander") send({ type: "chooseCommander", commander: Number(value) });
   else if (["start", "addBot", "removeBot", "lobby"].includes(act)) send({ type: act, target: value });
   else if (act === "card") {
     const card = room.hand.find(item => item.id === value);
@@ -877,15 +939,23 @@ document.addEventListener("click", event => {
     send({ type: "defend", card: value });
   } else if (act === "sacrifice-attack") startTargeting({ kind: "sacrifice" });
   else if (act === "sacrifice-draw") send({ type: "sacrifice", use: "draw" });
+  else if (act === "recruit") {
+    selection = null;
+    recruiting = true;
+    discards = new Set();
+    render();
+    screen.querySelector(".hand-area button")?.focus();
+  }
   else if (act === "end") {
-    if (room.hand.length > 6) { selection = null; discards = new Set(); render(); }
+    if (room.hand.length > 6) { selection = null; recruiting = false; discards = new Set(); render(); }
     else send({ type: "end", discard: [] });
   } else if (act === "discard-card" && discards) {
     if (discards.has(value)) discards.delete(value);
-    else if (discards.size < room.hand.length - 6) discards.add(value);
+    else if (discards.size < discardNeeded()) discards.add(value);
     render();
-  } else if (act === "commit-discard") send({ type: "end", discard: [...discards] });
-  else if (act === "cancel") { selection = null; discards = null; render(); }
+    screen.querySelector(`[data-act="discard-card"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  } else if (act === "commit-discard") send({ type: recruiting ? "recruit" : "end", discard: [...discards] });
+  else if (act === "cancel") { selection = null; discards = null; recruiting = false; render(); }
 });
 
 render();

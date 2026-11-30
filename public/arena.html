@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/arena.css?v=generals2">
-  <script src="/arena.js?v=generals2" type="module"></script>
+  <link rel="stylesheet" href="/arena.css?v=recruit1">
+  <script src="/arena.js?v=recruit1" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -34,6 +34,7 @@
     </form>
     <ol>
       <li>เลือกแม่ทัพ 1 คนจากตัวเลือก 5 คน เริ่มเกมด้วยทหาร 4 นายและไพ่ 3 ใบ</li>
+      <li>ในเทิร์นของคุณ ทิ้งไพ่ในมือ 3 ใบเพื่อสุ่มขุนพลลงสนามเพิ่ม 1 คน จากนั้นเลือกขุนพลหลัก 1 คนจากที่ลงสนามแล้ว มีขุนพลได้รวม 5 คน และใช้สกิลของขุนพลหลักเท่านั้น</li>
       <li>ต้นเทิร์นจั่ว 1 ใบ ใช้ไพ่โจมตีได้ 1 ครั้งและใช้อุบายได้ 1 ใบ</li>
       <li>ถ้ามีไพ่โล่ในมือ คุณมีเวลา 20 วินาทีเพื่อใช้โล่หรือกดผ่าน ถ้าไม่มีโล่ เกมจะคิดผลโจมตีทันที</li>
       <li>เมื่อใช้ชิงสัมภาระ เลือกไพ่คว่ำของคู่แข่ง 1 ใบหรือกดสุ่มเลือก ระบบจะสุ่มให้ถ้าหมดเวลา</li>
@@ -71,6 +72,15 @@
   <dialog id="combat" class="combat" aria-labelledby="combat-title">
     <div class="combat-body"></div>
     <p class="combat-status" role="status" hidden></p>
+  </dialog>
+  <dialog id="recruit-choice" class="play-choice recruit-choice" aria-labelledby="recruit-title" aria-describedby="recruit-help">
+    <header class="play-choice-head">
+      <h2 id="recruit-title">เลือกขุนพลหลัก</h2>
+      <span class="clock" data-clock aria-label="เวลาที่เหลือ"><span data-clock-text></span></span>
+    </header>
+    <p id="recruit-help" class="subtle">เลือก 1 คนจากขุนพลในสนาม ถ้าหมดเวลา ขุนพลหลักคนเดิมจะทำหน้าที่ต่อ</p>
+    <div class="choices recruit-options"></div>
+    <p class="recruit-status" role="status" hidden></p>
   </dialog>
   <dialog id="seat-info" class="rules" aria-labelledby="seat-name">
     <form method="dialog" class="dialog-heading">
