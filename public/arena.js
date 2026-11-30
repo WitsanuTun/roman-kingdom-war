@@ -393,8 +393,8 @@ function compactSeat(index, count, x, y) {
 
 function army(player, index, count) {
   const available = isEligible(player);
-  const nameOnTable = count < 7 ? player.name + (player.id === room.me ? " · คุณ" : "")
-    : player.id === room.me ? "คุณ" : player.bot ? player.name.replace(/^บอต/, "") : player.name;
+  const nameOnTable = count >= 7 && player.id === room.me ? "คุณ"
+    : player.name + (player.id === room.me ? " · คุณ" : "");
   const angle = Math.PI / 2 + index * (2 * Math.PI / count);
   const x = 50 + 35 * Math.cos(angle);
   const y = 50 + 36 * Math.sin(angle);
@@ -497,7 +497,8 @@ function turnBar() {
     : selection ? "เลือกกองทัพที่มีขอบสีทอง" : myTurn()
       ? "เลือกไพ่จากมือ หรือจบเทิร์น" : "รอตาเล่นของคุณ";
   return `<section class="turn-bar"><div><h2>${esc(title)}</h2><p>${esc(detail)}</p></div><div class="turn-actions">${clockMarkup()}
-    ${selection ? '<button class="ghost" data-act="cancel">ยกเลิก</button>' : ""}</div></section>`;
+    ${selection ? '<button class="ghost" data-act="cancel">ยกเลิก</button>'
+      : me.troops && room.hand.length ? '<button class="ghost mobile-only" data-act="jump-hand">ดูไพ่</button>' : ""}</div></section>`;
 }
 
 const cardTypes = { attack: "โจมตี", guard: "ป้องกัน", tactic: "อุบาย", equipment: "อาวุธ" };
@@ -759,12 +760,13 @@ function arena() {
       <div class="battlefield">
         ${resultPanel() + turnBar()}
         ${cardTable()}
-        <section class="panel hand-panel">
-          <div class="hand-title"><h2>ไพ่ในมือ · ${room.hand.length} ใบ</h2><span class="counter" title="${esc(me.commander.text)}">${esc(me.commander.name)} · ${esc(me.commander.skill)}</span></div>
+        <section class="panel hand-panel" id="arena-hand" aria-labelledby="hand-title">
+          <div class="hand-title"><h2 id="hand-title">ไพ่ในมือ · ${room.hand.length} ใบ</h2><span class="counter" title="${esc(me.commander.text)}">${esc(me.commander.name)} · ${esc(me.commander.skill)}</span></div>
           <p class="skill-detail">${skill ? `<span class="skill-state${skill.used ? " used" : ""}">${skill.used ? "ใช้สกิลแล้ว" + usedIn[skill.limit] : "สกิลยังใช้ได้"}</span>` : ""}
             <span class="subtle">${esc(me.commander.text)}</span></p>
           ${me.equipment ? `<p class="equipped-detail"><strong>${esc(playingCards[me.equipment].name)}</strong> · ${esc(playingCards[me.equipment].text)}</p>` : ""}
-          <div class="hand-area">${room.hand.length ? room.hand.map(handCard).join("") : '<p class="subtle">ไม่มีไพ่ในมือ</p>'}</div>
+          ${room.hand.length >= 3 ? '<p class="mobile-only hand-hint">ปัดซ้ายหรือขวาเพื่อดูไพ่</p>' : ""}
+          <div class="hand-area" role="group" aria-label="ไพ่ในมือ" tabindex="0">${room.hand.length ? room.hand.map(handCard).join("") : '<p class="subtle">ไม่มีไพ่ในมือ</p>'}</div>
           ${handControls()}
         </section>
         <section class="panel lineup-panel"><h2>ขุนพลของคุณ · ${me.lineup?.length ?? 1} / ${room.maxGenerals ?? 5} คน</h2>
@@ -907,6 +909,10 @@ document.addEventListener("click", event => {
   if (act === "rules") document.querySelector("#rules").showModal();
   else if (act === "deck") showDeck();
   else if (act === "inspect-seat") inspectSeat(value);
+  else if (act === "jump-hand") {
+    screen.querySelector("#arena-hand")?.scrollIntoView({ block: "start" });
+    screen.querySelector(".hand-area")?.focus({ preventScroll: true });
+  }
   else if (act === "cancel-play") closePlayChoice(true);
   else if (act === "confirm-play") confirmPlayChoice();
   else if (act === "take-stolen-card" && room?.pending?.source === "steal" && room.pending.id === stealChoice.dataset.pending) {
